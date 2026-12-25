@@ -142,35 +142,18 @@ fn void? handle_events()
 
 fn void? grow_buffer(GfxRect bounds)
 {
-    int w = next_pow_2(bounds.width);
-    int h = next_pow_2(bounds.height);
+    int w = math::next_power_of_2(bounds.width);
+    int h = math::next_power_of_2(bounds.height);
 
     if (w != bgsurface.size.x || h != bgsurface.size.y) {
         if (bgbuffer) free(bgbuffer);
 
         bgbuffer = mem::new_array(char[<4>], (sz) w * h);
-        mem::set(bgbuffer, 0x00, bgbuffer.len * 4);
 
         bgsurface.release();
         bgsurface.init(bgbuffer.ptr, w, h, RGBA8, win)!;
         dirty = true;
     }
-}
-
-<*
- @ensure in <= 1073741824 : "number too big, causes overflow"
-*>
-fn int next_pow_2(int in)
-{
-    in--;
-
-    in |= in >> 1;
-    in |= in >> 2;
-    in |= in >> 4;
-    in |= in >> 8;
-    in |= in >> 16;
-
-    return in + 1;
 }
 
 fn void usage(String program) @local @noreturn

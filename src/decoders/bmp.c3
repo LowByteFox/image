@@ -1,15 +1,13 @@
 /* SPDX-License-Identifier: ISC */
 module std::gfx::image::bmp;
 
-import std::io, std::math;
+import std::io, std::math, std::bits;
 import std::gfx::image @public;
 
 excuse {
     NOT_BMP,
-    BAD_BMP,
-    UNKNOWN_BMP_TYPE,
-    BMP_UNSUPPORTED_LRE,
-    CORRUPT_BMP,
+    UNKNOWN_HEADER_VERSION,
+    UNSUPPORTED_RLE,
 }
 
 fn Image? decode(Allocator alloc, char[] data) @inline
@@ -21,25 +19,29 @@ fn Image? decode(Allocator alloc, char[] data) @inline
 }
 
 fn Image? read(Allocator alloc, String filename) @inline
-    => load(alloc, &&file::open(filename, "rb"));
-
-fn Image? load(Allocator alloc, InStream stream)
 {
-    Image image @noinit;
+    File file = file::open(filename, "rb")!;
+    defer (void) file.close();
+
+    return load(alloc, &file);
+}
+
+fn Image? load(Allocator alloc, InStream stream) @private
+{
+    Image image;
     Data info @noinit;
-    char[<4>][256] pal @noinit;
+    char[<4>][256] pal;
 
     int psize;
-    uint mr, mg, mb, ma, all_a;
+    uint mr, mg, mb, ma;
     int read_so_far;
 
-    info.all_a = 255;
     if (catch why = parse_header(stream, &info, &image)) return why~;
 
-    if (image.height > image::MAX_DIMENSIONS || image.height < -image::MAX_DIMENSIONS ||
-        !image.height || image.width > image::MAX_DIMENSIONS || image.width <= 0)
-    {
-        return image::IMAGE_TOO_LARGE~;
+    switch {
+    case !image.height || image.width <= 0: return image::INVALID_DIMENSIONS~;
+    case image.height > image::MAX_DIMENSIONS || image.height < -image::MAX_DIMENSIONS ||
+        image.width > image::MAX_DIMENSIONS: return image::DIMENSIONS_TOO_LARGE~;
     }
 
     bool flip_vertically = image.height > 0;
@@ -49,13 +51,12 @@ fn Image? load(Allocator alloc, InStream stream)
     mg = info.mg;
     mb = info.mb;
     ma = info.ma;
-    all_a = info.all_a;
 
     read_so_far = info.hsz + info.extra_read;
-    if (info.offset < read_so_far) return CORRUPT_BMP~;
+    if (info.offset < read_so_far) return image::CORRUPT_DATA~;
 
     if (info.hsz == 12) {
-        if (info.bpp < 24) psize = (info.offset - read_so_far) / 3;
+        if (info.bpp < 16) psize = (info.offset - read_so_far) / 3;
     } else {
         if (info.bpp < 16) psize = (info.offset - read_so_far) >> 2;
     }
@@ -67,9 +68,9 @@ fn Image? load(Allocator alloc, InStream stream)
 
         switch {
         case read_so_far <= 0 || read_so_far > header_limit:
-            return CORRUPT_BMP~;
+            return image::CORRUPT_DATA~;
         case info.offset < read_so_far || info.offset - read_so_far > extra_data_limit:
-            return CORRUPT_BMP~;
+            return image::CORRUPT_DATA~;
         default:
             io::skip(stream, (sz) info.offset - read_so_far)!;
         }
@@ -81,15 +82,13 @@ fn Image? load(Allocator alloc, InStream stream)
         image.channel = ma ? RGBA : RGB;
     }
 
-    /* TODO: perform sanity check */
-
-    char[] out = alloc::new_array_try(alloc, char, (sz) image.width * image.height * image.channel.pixel_sz)!;
+    sz out_len = ((sz) image.width).overflow_mul(image.height)
+        .overflow_mul(image.channel.pixel_sz) ?? image::DIMENSIONS_TOO_LARGE~!;
+    char[] out = alloc::new_array_try(alloc, char, out_len)!;
     defer catch alloc::free(alloc, out);
 
     if (info.bpp < 16) {
-        if (psize == 0 || psize > 256) return CORRUPT_BMP~;
-
-        mem::set(&pal, 0, $Typeof(pal)::size);
+        if (psize == 0 || psize > 256) return image::INVALID_PALETTE~;
 
         for (int i = 0; i < psize; i++)
         {
@@ -97,18 +96,19 @@ fn Image? load(Allocator alloc, InStream stream)
             pal[i][1] = stream.read_byte()!;
             pal[i][0] = stream.read_byte()!;
             if (info.hsz != 12) stream.read_byte()!;
-            pal[1][3] = 255;
+            pal[i][3] = 255;
         }
 
         io::skip(stream, (sz) info.offset - info.extra_read - info.hsz - (sz) psize * (info.hsz == 12 ? 3 : 4))!;
-        int width, pad, z;
+        int width, pad;
+        sz z;
 
         switch {
         case info.bpp == 1: width = (image.width + 7) >> 3;
         case info.bpp == 4: width = (image.width + 1) >> 1;
         case info.bpp == 8: width = image.width;
         default:
-            return CORRUPT_BMP~;
+            return image::UNSUPPORTED_DEPTH~;
         }
 
         pad = (-width) & 3;
@@ -137,7 +137,7 @@ fn Image? load(Allocator alloc, InStream stream)
         } else {
             for (int j = 0; j < image.height; j++)
             {
-                for (int i = 0; i < image.width; i++)
+                for (int i = 0; i < image.width; i += 2)
                 {
                     int v = stream.read_byte()!;
                     int v2 = 0;
@@ -163,14 +163,17 @@ fn Image? load(Allocator alloc, InStream stream)
         }
     } else {
         int rshift, gshift, bshift, ashift, rcount, gcount, bcount, acount;
-        int z, easy, width, pad;
+        sz z;
+        int easy, width, pad;
         char alpha_override;
 
-        switch {
-        case info.bpp == 24: width = 3 * image.width;
-        case info.bpp == 16: width = 2 * image.width;
-        default: width = 0;
+        switch (info.bpp) {
+        case 24: width = 3 * image.width;
+        case 16: width = 2 * image.width;
+        case 32: width = 0;
+        default: return image::UNSUPPORTED_DEPTH~;
         }
+        if (info.hsz == 12 && info.bpp != 24) return image::UNSUPPORTED_DEPTH~;
 
         pad = (-width) & 3;
 
@@ -188,14 +191,14 @@ fn Image? load(Allocator alloc, InStream stream)
         }
 
         if (!easy) {
-            if (!mr || !mg || !mb) return CORRUPT_BMP~;
+            if (!mr || !mg || !mb) return image::INVALID_MASK~;
 
-            rshift = high_bit(mr) - 7; rcount = bitcount(mr);
-            gshift = high_bit(mg) - 7; gcount = bitcount(mg);
-            bshift = high_bit(mb) - 7; bcount = bitcount(mb);
-            ashift = high_bit(ma) - 7; acount = bitcount(ma);
+            rshift = 24 - mr.clz(); rcount = mr.popcount();
+            gshift = 24 - mg.clz(); gcount = mg.popcount();
+            bshift = 24 - mb.clz(); bcount = mb.popcount();
+            ashift = 24 - ma.clz(); acount = ma.popcount();
 
-            if (rcount > 8 || gcount > 8 || bcount > 8 || acount > 8) return CORRUPT_BMP~;
+            if (rcount > 8 || gcount > 8 || bcount > 8 || acount > 8) return image::INVALID_MASK~;
         }
 
         for (int j = 0; j < image.height; j++)
@@ -209,7 +212,6 @@ fn Image? load(Allocator alloc, InStream stream)
                     out[z + 0] = stream.read_byte()!;
                     z += 3;
                     a = easy == 2 ? (stream.read_byte()! | alpha_override) : 255;
-                    all_a |= a;
                     if (image.channel == RGBA) out[z++] = a;
                 }
             } else {
@@ -224,7 +226,6 @@ fn Image? load(Allocator alloc, InStream stream)
                     out[z++] = (char) (shiftsigned(v & mg, gshift, gcount) & 0xff);
                     out[z++] = (char) (shiftsigned(v & mb, bshift, bcount) & 0xff);
                     a = ma ? (char) (shiftsigned(v & ma, ashift, acount) &  0xff) : 255;
-                    all_a |= a;
                     if (image.channel == RGBA) out[z++] = (char) a & 0xff;
                 }
             }
@@ -234,14 +235,6 @@ fn Image? load(Allocator alloc, InStream stream)
     }
 
     image.raw = out;
-
-    if (image.channel == RGBA && all_a == 0)
-    {
-        for (int i = image.width * image.height - 1; i >= 0; i--)
-        {
-            image.pixels.rgba[i][3] = 255;
-        }
-    }
 
     if (flip_vertically) image::vertical_flip(&image);
 
@@ -276,7 +269,7 @@ fn bool? test_bmp(InStream stream)
 
 struct Data @local {
     int bpp, offset, hsz;
-    uint mr, mg, mb, ma, all_a;
+    uint mr, mg, mb, ma;
     int extra_read;
 }
 
@@ -287,18 +280,18 @@ fn void? parse_header(InStream stream, Data *info, Image *img) @local
     if ((stream.read_byte() ?? 0) != 'B') return NOT_BMP~;
     if ((stream.read_byte() ?? 0) != 'M') return NOT_BMP~;
 
-    (void) io::read_le_int(stream); /* discard filesize */
-    (void) io::read_le_short(stream); /* discard reserved */
-    (void) io::read_le_short(stream); /* discard reserved */
+    io::read_le_int(stream)!; /* discard filesize */
+    io::read_le_short(stream)!; /* discard reserved */
+    io::read_le_short(stream)!; /* discard reserved */
 
     info.offset = io::read_le_int(stream)!;
     info.hsz = hsz = io::read_le_int(stream)!;
     info.mr = info.mg = info.mb = info.ma = 0;
     info.extra_read = 14;
 
-    if (info.offset < 0) return BAD_BMP~;
+    if (info.offset < 0) return image::INVALID_HEADER~;
 
-    if (hsz != 12 && hsz != 40 && hsz != 56 && hsz != 108 && hsz != 124) return UNKNOWN_BMP_TYPE~;
+    if (hsz != 12 && hsz != 40 && hsz != 56 && hsz != 108 && hsz != 124) return UNKNOWN_HEADER_VERSION~;
 
     if (hsz == 12) {
         img.width = io::read_le_ushort(stream)!;
@@ -308,30 +301,31 @@ fn void? parse_header(InStream stream, Data *info, Image *img) @local
         img.height = io::read_le_int(stream)!;
     }
 
-    if ((io::read_le_short(stream) ?? 0) != 1) return BAD_BMP~;
+    if ((io::read_le_short(stream) ?? 0) != 1) return image::CORRUPT_DATA~;
 
-    info.bpp = io::read_le_short(stream)!;
+    info.bpp = io::read_le_ushort(stream)!;
     if (hsz == 12) return;
 
     int compress = io::read_le_int(stream)!;
     switch (compress) {
+    case 0: break;
     case 1:
     case 2:
-        return BMP_UNSUPPORTED_LRE~;
+        return UNSUPPORTED_RLE~;
     case 3:
-        if (info.bpp != 16 && info.bpp != 32) return BAD_BMP~;
+        if (info.bpp != 16 && info.bpp != 32) return image::UNSUPPORTED_COMPRESSION~;
     default:
-        if (compress >= 4) return image::UNSUPPORTED_COMPRESSION~;
+        return image::UNSUPPORTED_COMPRESSION~;
     }
 
-    (void) io::read_le_int(stream); /* discard sizeof */
-    (void) io::read_le_int(stream); /* discard hres */
-    (void) io::read_le_int(stream); /* discard vres */
-    (void) io::read_le_int(stream); /* discard colorsused */
-    (void) io::read_le_int(stream); /* discard max important */
+    io::read_le_int(stream)!; /* discard sizeof */
+    io::read_le_int(stream)!; /* discard hres */
+    io::read_le_int(stream)!; /* discard vres */
+    io::read_le_int(stream)!; /* discard colorsused */
+    io::read_le_int(stream)!; /* discard max important */
 
     if (hsz == 40) {
-        if (info.bpp == 16 || info.bpp)
+        if (info.bpp == 16 || info.bpp == 32)
         {
             switch (compress) {
             case 0:
@@ -343,14 +337,14 @@ fn void? parse_header(InStream stream, Data *info, Image *img) @local
                 info.extra_read += 12;
 
                 /* not documented, but generated by photoshop and handled by mspaint */
-                if (info.mr == info.mg && info.mg == info.mb) return BAD_BMP~;
+                if (info.mr == info.mg && info.mg == info.mb) return image::INVALID_MASK~;
             default:
-                return BAD_BMP~;
+                return image::UNSUPPORTED_COMPRESSION~;
             }
         }
     } else {
         /* V3/V4/V5 */
-        if (hsz != 56 && hsz != 108 && hsz != 124) return BAD_BMP~;
+        if (hsz != 56 && hsz != 108 && hsz != 124) return image::CORRUPT_DATA~;
 
         info.mr = io::read_le_uint(stream)!;
         info.mg = io::read_le_uint(stream)!;
@@ -361,20 +355,20 @@ fn void? parse_header(InStream stream, Data *info, Image *img) @local
 
         if (hsz >= 108)
         {
-            (void) io::read_le_int(stream); /* discard color space */
+            io::read_le_int(stream)!; /* discard color space */
             
             for (int i = 0; i < 12; i++)
             {
-                (void) io::read_le_int(stream); /* discard color space */
+                io::read_le_int(stream)!; /* discard color space */
             }
         }
 
         if (hsz == 124)
         {
-            (void) io::read_le_int(stream); /* discard rendering intent */
-            (void) io::read_le_int(stream); /* discard offset of profile data */
-            (void) io::read_le_int(stream); /* discard size of profile data */
-            (void) io::read_le_int(stream); /* discard reserved */
+            io::read_le_int(stream)!; /* discard rendering intent */
+            io::read_le_int(stream)!; /* discard offset of profile data */
+            io::read_le_int(stream)!; /* discard size of profile data */
+            io::read_le_int(stream)!; /* discard reserved */
         }
     }
 }
@@ -394,7 +388,6 @@ fn void set_mask_defaults(Data *info, int compress) @local
         info.mg = 0xffu << 8;
         info.mb = 0xffu << 0;
         info.ma = 0;
-        info.all_a = 0;
     default:
         info.mr = info.mg = info.mb = info.ma = 0;
     }
@@ -429,17 +422,4 @@ fn int bitcount(uint a) @local
     a = (a + (a >> 16));
 
     return (int) a & 0xff;
-}
-
-fn int high_bit(uint z) @local
-{
-    int n=0;
-    if (z == 0) return -1;
-    if (z >= 0x10000) { n += 16; z >>= 16; }
-    if (z >= 0x00100) { n +=  8; z >>=  8; }
-    if (z >= 0x00010) { n +=  4; z >>=  4; }
-    if (z >= 0x00004) { n +=  2; z >>=  2; }
-    if (z >= 0x00002) { n +=  1;/* >>=  1;*/ }
-
-    return n;
 }

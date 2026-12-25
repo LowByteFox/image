@@ -5,8 +5,14 @@ module std::gfx::image;
 const MAX_DIMENSIONS = 1 << 24;
 
 excuse {
+    INVALID_HEADER,
+    INVALID_DIMENSIONS,
+    DIMENSIONS_TOO_LARGE,
+    UNSUPPORTED_DEPTH,
     UNSUPPORTED_COMPRESSION,
-    IMAGE_TOO_LARGE
+    INVALID_PALETTE,
+    INVALID_MASK,
+    CORRUPT_DATA,
 }
 
 enum Channel : (int pixel_sz) {

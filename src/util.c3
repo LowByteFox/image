@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: ISC */
 module std::gfx::image @private;
 
+import std::math;
+
 fn void vertical_flip(Image *image)
 {
     char[2048] temp;
-    const TEMP_SIZE = $Typeof(temp)::size;
-
     sz bytes_per_row = (sz) image.width * image.channel.pixel_sz;
 
     char *bytes = image.raw.ptr;
@@ -18,7 +18,7 @@ fn void vertical_flip(Image *image)
         sz bytes_left = bytes_per_row;
         while (bytes_left)
         {
-            sz bytes_copy = (bytes_left < TEMP_SIZE) ? bytes_left : TEMP_SIZE;
+            sz bytes_copy = math::min(bytes_left, temp.len);
 
             mem::copy(&temp, row0, bytes_copy);
             mem::copy(row0, row1, bytes_copy);

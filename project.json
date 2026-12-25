@@ -3,6 +3,7 @@
     "authors": ["LowByteFox"],
 
     "sources": ["src/**"],
+    "test-sources": ["test/**"],
     "build-dir": "build",
     "output": "build",
 
