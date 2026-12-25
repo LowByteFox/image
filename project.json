@@ -1,0 +1,20 @@
+{
+    "version": "0.1.0",
+    "authors": ["LowByteFox"],
+
+    "sources": ["src/**"],
+    "build-dir": "build",
+    "output": "build",
+
+    "targets": {
+        "example": {
+            "type": "executable",
+            "sources": ["example/**"],
+            "name": "image_viewer",
+            "linker-search-paths": ["/usr/local/lib"]
+        },
+        "image": {
+            "type": "source-lib"
+        }
+    }
+}
