@@ -10,12 +10,7 @@ excuse {
 }
 
 fn Image? decode(Allocator alloc, char[] data) @inline
-{
-    ByteReader stream @noinit;
-    stream.init(data);
-
-    return load(alloc, &stream);
-}
+    => load(alloc, &&io::wrap_bytes(data));
 
 fn Image? read(Allocator alloc, String filename) @inline
 {
@@ -30,7 +25,9 @@ fn Image? load(Allocator alloc, InStream stream) @private
     Image image;
 
     int offset = stream.read_byte()!;
-    bool indexed = stream.read_byte()! == 1;
+    int cmap_type = stream.read_byte()!;
+    if (cmap_type > 1) return NOT_TGA~;
+    bool indexed = cmap_type == 1;
     int type = stream.read_byte()!;
     bool is_rle = false;
     ushort palette_start = io::read_le_ushort(stream)!;
@@ -55,6 +52,18 @@ fn Image? load(Allocator alloc, InStream stream) @private
     switch {
     case !w || !h: return image::INVALID_DIMENSIONS~;
     case w > image::MAX_DIMENSIONS || h > image::MAX_DIMENSIONS: return image::DIMENSIONS_TOO_LARGE~;
+    }
+
+    if (indexed) {
+        if (type != 1 && type != 9) return NOT_TGA~;
+        if (bpp != 8 && bpp != 16) return image::UNSUPPORTED_DEPTH~;
+    } else {
+        switch (type) {
+        case 2: case 3: case 10: case 11:
+            break;
+        default:
+            return NOT_TGA~;
+        }
     }
 
     if (type >= 8)
@@ -82,12 +91,9 @@ fn Image? load(Allocator alloc, InStream stream) @private
 
     io::skip(stream, offset)!;
 
+    sz pixel_count = (sz) w * h;
     if (!indexed && !is_rle && !is_rgb16) {
-        for (ushort i = 0; i < h; i++)
-        {
-            char *row = data.ptr + (i * w * comp.pixel_sz);
-            stream.read(row[:w * comp.pixel_sz])!;
-        }
+        io::read_all(stream, data)!;
     } else {
         @pool()
         {
@@ -99,9 +105,10 @@ fn Image? load(Allocator alloc, InStream stream) @private
 
                 io::skip(stream, palette_start)!;
 
-                palette = alloc::new_array_try(tmem, char, palette_len
-                    .overflow_mul((ushort) comp.pixel_sz) ??
-                    image::INVALID_PALETTE~!)!;
+                sz pal_bytes = ((sz) palette_len)
+                    .overflow_mul(comp.pixel_sz) ?? image::INVALID_PALETTE~!;
+
+                palette = alloc::new_array_try(tmem, char, pal_bytes)!;
 
                 if (is_rgb16) {
                     char *entry = palette.ptr;
@@ -113,11 +120,11 @@ fn Image? load(Allocator alloc, InStream stream) @private
                         entry += comp.pixel_sz;
                     }
                 } else {
-                    stream.read(palette[:palette_len * comp.pixel_sz])!;
+                    io::read_all(stream, palette)!;
                 }
             }
 
-            for (int i = 0; i < w * h; i++)
+            for (sz i = 0; i < pixel_count; i++)
             {
                 if (is_rle) {
                     if (!rle_count) {
@@ -137,33 +144,29 @@ fn Image? load(Allocator alloc, InStream stream) @private
                 if (read_next_pixel)
                 {
                     if (indexed) {
-                        ushort pal_idx = (bpp == 8) ? stream.read_byte()! :
+                        sz pal_idx = (bpp == 8) ? stream.read_byte()! :
                             io::read_le_ushort(stream)!;
                         if (pal_idx >= palette_len) pal_idx = 0;
 
-                        pal_idx *= (ushort) comp.pixel_sz;
+                        pal_idx *= comp.pixel_sz;
 
-                        for (int j = 0; j < comp.pixel_sz; j++)
-                        {
-                            raw_data[j] = palette[pal_idx + j];
-                        }
+                        raw_data[:comp.pixel_sz] = palette[pal_idx : comp.pixel_sz];
                     } else if (is_rgb16) {
                         assert(comp == RGB, "Only RGB is supported");
                         read_rgb16(stream, &raw_data)!;
                     } else {
-                        for (int j = 0; j < comp.pixel_sz; j++)
+                        if (catch err = io::read_all(stream, raw_data[:comp.pixel_sz]))
                         {
-                            raw_data[j] = stream.read_byte()!;
+                            if (err == io::UNEXPECTED_EOF) return io::EOF~;
+
+                            return err~;
                         }
                     }
 
                     read_next_pixel = false;
                 }
 
-                for (int j = 0; j < comp.pixel_sz; j++)
-                {
-                    data[i * comp.pixel_sz + j] = raw_data[j];
-                }
+                data[i * comp.pixel_sz : comp.pixel_sz] = raw_data[:comp.pixel_sz];
 
                 rle_count--;
             }
@@ -178,11 +181,9 @@ fn Image? load(Allocator alloc, InStream stream) @private
     if (comp >= RGB && !is_rgb16)
     {
         char *pixel = data.ptr;
-        for (int i = 0; i < w * h; i++)
+        for (sz i = 0; i < pixel_count; i++)
         {
-            char temp = pixel[0];
-            pixel[0] = pixel[2];
-            pixel[2] = temp;
+            @swap(pixel[0], pixel[2]);
             pixel += comp.pixel_sz;
         }
     }
@@ -216,14 +217,14 @@ fn bool is_tga(InStream stream) @local
     sz size;
     Channel comp;
 
-    (void) stream.read_byte(); /* discard offset */
+    if (catch stream.read_byte()) return false; /* discard offset */
     cmap_type = stream.read_byte() ?? 2;
     if (cmap_type > 1) return false;
 
     type = stream.read_byte() ?? 0;
     if (cmap_type == 1) {
         if (type != 1 && type != 9) return false;
-        (void) io::skip(stream, 4);
+        if (catch io::skip(stream, 4)) return false;
 
         size = stream.read_byte() ?? 0;
 
@@ -234,7 +235,7 @@ fn bool is_tga(InStream stream) @local
             return false;
         }
 
-        (void) io::skip(stream, 4);
+        if (catch io::skip(stream, 4)) return false;
 
         cmap_bpp = (int) size;
     } else {
@@ -245,16 +246,17 @@ fn bool is_tga(InStream stream) @local
             return false;
         }
 
-        (void) io::skip(stream, 9);
+        if (catch io::skip(stream, 9)) return false;
         cmap_bpp = 0;
     }
 
     w = io::read_le_ushort(stream) ?? 0;
     h = io::read_le_ushort(stream) ?? 0;
-    if (w < 0 || h < 0) return false;
+    if (w < 1 || h < 1) return false;
 
     bpp = stream.read_byte() ?? 1;
-    if (bpp != 0) {
+    if (catch stream.read_byte()) return false; /* discard desc/alpha bits */
+    if (cmap_bpp != 0) {
         switch (bpp) {
         case 8: case 16:
             break;
@@ -279,7 +281,7 @@ fn bool? test_tga(InStream stream)
     return is_tga(stream);
 }
 
-fn void? read_rgb16(InStream stream, char *out)
+fn void? read_rgb16(InStream stream, char *out) @local
 {
     ushort px = io::read_le_ushort(stream)!;
     ushort five_bit_mask = 31;

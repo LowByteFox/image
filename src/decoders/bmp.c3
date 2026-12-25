@@ -11,12 +11,7 @@ excuse {
 }
 
 fn Image? decode(Allocator alloc, char[] data) @inline
-{
-    ByteReader stream @noinit;
-    stream.init(data);
-
-    return load(alloc, &stream);
-}
+    => load(alloc, &&io::wrap_bytes(data));
 
 fn Image? read(Allocator alloc, String filename) @inline
 {

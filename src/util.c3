@@ -33,9 +33,11 @@ fn void vertical_flip(Image *image)
 
 fn void horizontal_flip(Image *image)
 {
+    sz bytes_per_row = (sz) image.width * image.channel.pixel_sz;
+
     for (int i = 0; i < image.height; i++)
     {
-        char *row = image.raw.ptr + i * image.width * image.channel.pixel_sz;
+        char *row = image.raw.ptr + i * bytes_per_row;
         
         for (int j = 0; j < image.width / 2; j++)
         {
@@ -44,9 +46,7 @@ fn void horizontal_flip(Image *image)
 
             for (int k = 0; k < image.channel.pixel_sz; k++)
             {
-                char t = p[k];
-                p[k] = q[k];
-                q[k] = t;
+                @swap(p[k], q[k]);
             }
         }
     }
