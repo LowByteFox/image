@@ -36,15 +36,15 @@ fn int main(String[] args)
     }
 
     if (args.len == 0) usage(prog);
-    image = bmp::read(mem, args[0])!!;
+    image = tga::read(mem, args[0])!!;
 
     io::printfn("Image Info:");
-    io::printfn("type          = %s", image.info.type);
-    io::printfn("channel       = %s", image.info.channel);
-    io::printfn("width         = %d", image.info.width);
-    io::printfn("is_16_bit     = %s", image.info.is_16_bit);
-    io::printfn("is_hdr        = %s", image.info.is_hdr);
-    io::printfn("is_iphone_png = %s", image.info.is_iphone_png);
+    io::printfn("type          = %s", image.type);
+    io::printfn("channel       = %s", image.channel);
+    io::printfn("width         = %d", image.width);
+    io::printfn("is_16_bit     = %s", image.is_16_bit);
+    io::printfn("is_hdr        = %s", image.is_hdr);
+    io::printfn("is_iphone_png = %s", image.is_iphone_png);
 
     if (print_info) return 0;
 

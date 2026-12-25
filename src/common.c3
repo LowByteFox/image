@@ -26,7 +26,8 @@ enum Channel : (int pixel_sz) {
 
 enum Type {
     UNKNOWN,
-    BMP
+    BMP,
+    TGA
 }
 
 struct Info {
