@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: ISC */
 module std::gfx::image::png;
 
-import std::io, std::bits;
+import std::io, std::bits, std::hash::crc32, std::hash::adler32;
 import std::compression::deflate;
 import std::gfx::image @public;
 
@@ -90,10 +90,22 @@ fn void? parse(Png *png, Allocator alloc)
 
     for (;;)
     {
-        PngChunk chunk = get_chunk_header(png.stream)!;
+        PngChunk chunk;
+        chunk.len = io::read_be_uint(png.stream)!;
+        InStream original_stream = png.stream;
+
+        CrcStream crc;
+        crc.init(png.stream);
+
+        png.stream = &crc;
+        defer png.stream = original_stream;
+
+        chunk.type = io::read_be_uint(png.stream)!;
 
         switch (chunk.type) {
         case png_type('C', 'g', 'B', 'I'):
+            if (!first) return MULTIPLE_IHDR~;
+
             png.is_iphone = true;
             io::skip(png.stream, chunk.len)!;
         case png_type('I', 'H', 'D', 'R'):
@@ -263,7 +275,7 @@ fn void? parse(Png *png, Allocator alloc)
 
             alloc::free(alloc, png.expanded);
             png.expanded = {};
-            io::read_be_uint(png.stream)!; /* skip checksum */
+            if (!crc.check(io::read_be_uint(original_stream))!) return image::CHECKSUM_FAILED~;
             return;
         default:
             if (first) return CORRUPT_PNG~;
@@ -272,7 +284,7 @@ fn void? parse(Png *png, Allocator alloc)
             break;
         }
 
-        io::read_be_uint(png.stream)!; /* skip checksum */
+        if (!crc.check(io::read_be_uint(original_stream))!) return image::CHECKSUM_FAILED~;
     }
 }
 
@@ -611,6 +623,7 @@ fn char[]? decode_zlib_guesssize(Allocator alloc, char[] input, sz guess_size,
     bool parse_header) @local
 {
     char[] raw = input;
+    sz trailer_start;
 
     if (parse_header)
     {
@@ -626,24 +639,29 @@ fn char[]? decode_zlib_guesssize(Allocator alloc, char[] input, sz guess_size,
 
         if ((flg & 0x20) != 0) return UNSUPPORTED_ZLIB_DICT~;
 
-        sz trailer_start = input.len - 4;
+        trailer_start = input.len - 4;
 
         raw = input[2 .. trailer_start - 1];
     }
 
-    return deflate::decompress(alloc, raw)!;
+    char[] expanded = deflate::decompress(alloc, raw)!;
+
+    if (parse_header)
+    {
+        defer catch alloc::free(alloc, expanded);
+
+        uint expected = ((uint) input[trailer_start] << 24)
+            | ((uint) input[trailer_start + 1] << 16)
+            | ((uint) input[trailer_start + 2] << 8)
+            | (uint) input[trailer_start + 3];
+        if (adler32::hash(expanded) != expected) return image::CHECKSUM_FAILED~;
+    }
+
+    return expanded;
 }
 
 macro uint png_type(uint a, uint b, uint c, uint d) =>
     ((a) << 24) + ((b) << 16) + ((c) << 8) + (d);
-
-fn PngChunk? get_chunk_header(InStream stream) @local
-{
-    return {
-        .len = io::read_be_uint(stream),
-        .type = io::read_be_uint(stream)
-    };
-}
 
 const char[] SIGNATURE = { 137, 80, 78, 71, 13, 10, 26, 10 };
 
@@ -664,3 +682,30 @@ fn bool check_header(InStream stream) @local
 
     return true;
 }
+
+struct CrcStream (InStream) @local {
+    InStream inner;
+    Crc32 crc;
+}
+
+fn void CrcStream.init(&self, InStream wrapped) @inline
+{
+    self.crc.init();
+    self.inner = wrapped;
+}
+
+fn sz? CrcStream.read(&self, char[] buf) @dynamic
+{
+    sz n = self.inner.read(buf)!;
+    self.crc.update(buf[:n]);
+    return n;
+}
+
+fn char? CrcStream.read_byte(&self) @dynamic
+{
+    char b = self.inner.read_byte()!;
+    self.crc.update_byte(b);
+    return b;
+}
+
+fn bool CrcStream.check(&self, uint sum) @inline => self.crc.final() == sum;

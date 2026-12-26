@@ -13,6 +13,7 @@ excuse {
     INVALID_PALETTE,
     INVALID_MASK,
     CORRUPT_DATA,
+    CHECKSUM_FAILED
 }
 
 enum Channel : (int pixel_sz) {
