@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: ISC */
 module std::gfx::image::png;
 
-import std::io, std::bits, std::hash::crc32, std::hash::adler32;
+import std::io, std::bits, std::hash::crc32, std::hash::adler32, std::math;
 import std::compression::deflate;
 import std::gfx::image @public;
 
@@ -11,7 +11,7 @@ excuse {
     BAD_IHDR_LEN,
     CORRUPT_PNG,
     UNSUPPORTED_FILTER,
-    BAD_INTERLACE_MEHOD,
+    BAD_INTERLACE_METHOD,
     INVALID_PLTE,
     IDAT_TOO_LARGE,
     IDAT_LARGE_DATA,
@@ -21,12 +21,6 @@ excuse {
     INVALID_ZLIB_HEADER,
     UNSUPPORTED_ZLIB_DICT
 }
-
-/* Marks:
- * - 980-986
- * - 4687-5404
- * - 5251
- */
 
 fn Image? decode(Allocator alloc, char[] data) @inline
     => load(alloc, &&io::wrap_bytes(data));
@@ -71,7 +65,7 @@ const char[9] DEPTH_SCALE_TABLE = {
     0, 0xff, 0x55, 0, 0x11, 0, 0, 0, 0x01
 };
 
-fn void? parse(Png *png, Allocator alloc)
+fn void? parse(Png *png, Allocator alloc) @local
 {
     char[1024] palette;
     char pal_img_n;
@@ -107,7 +101,8 @@ fn void? parse(Png *png, Allocator alloc)
             if (!first) return MULTIPLE_IHDR~;
 
             png.is_iphone = true;
-            io::skip(png.stream, chunk.len)!;
+            png.info.is_iphone_png = true;
+            image::fast_skip(png.stream, chunk.len)!;
         case png_type('I', 'H', 'D', 'R'):
             int comp, filter;
 
@@ -149,7 +144,7 @@ fn void? parse(Png *png, Allocator alloc)
             if (filter) return UNSUPPORTED_FILTER~;
 
             interlace = png.stream.read_byte()!;
-            if (interlace > 1) return BAD_INTERLACE_MEHOD~;
+            if (interlace > 1) return BAD_INTERLACE_METHOD~;
 
             if (png.info.width <= 0 || png.info.height <= 0) return image::INVALID_DIMENSIONS~;
 
@@ -266,7 +261,8 @@ fn void? parse(Png *png, Allocator alloc)
                     compute_transparency(png, alloc, tc)!;
                 }
             }
-            /* de iphone later */
+            if (png.is_iphone && png.info.channel > GRAY_ALPHA && !png.info.is_16_bit) de_iphone(png);
+
             if (pal_img_n) {
                 png.info.channel = (Channel) pal_img_n;
 
@@ -280,11 +276,45 @@ fn void? parse(Png *png, Allocator alloc)
         default:
             if (first) return CORRUPT_PNG~;
             if ((chunk.type & (1u << 29)) == 0) return UNKNOWN_PNG_CHUNK~;
-            io::skip(png.stream, chunk.len)!;
+            image::fast_skip(png.stream, chunk.len)!;
             break;
         }
 
         if (!crc.check(io::read_be_uint(original_stream))!) return image::CHECKSUM_FAILED~;
+    }
+}
+
+fn void de_iphone(Png *png) @local
+{
+    uint pixel_count = (uint) png.info.width * (uint) png.info.height;
+    char *p = png.out;
+
+    if (png.info.channel == RGB) {
+        for (uint i = 0; i < pixel_count; i++)
+        {
+            @swap(p[0], p[2]);
+            p += 3;
+        }
+    } else {
+        assert(png.info.channel == RGBA);
+
+        for (uint i = 0; i < pixel_count; i++)
+        {
+            uint a = p[3];
+            uint t = p[0];
+
+            if (a) {
+                uint half = a / 2;
+                p[0] = (char) math::min((((uint) p[2] * 255 + half) / a), 255u);
+                p[1] = (char) math::min((((uint) p[1] * 255 + half) / a), 255u);
+                p[2] = (char) math::min(((t * 255 + half) / a), 255u);
+            } else {
+                p[0] = p[2];
+                p[2] = (char) t;
+            }
+
+            p += 4;
+        }
     }
 }
 
@@ -354,7 +384,7 @@ fn void? compute_transparency16(Png *png, Allocator alloc, ushort[3] tc) @local
     png.out = expanded;
 }
 
-fn void? expand_png_palette(Png *png, Allocator alloc, char *palette, uint len)
+fn void? expand_png_palette(Png *png, Allocator alloc, char *palette, uint len) @local
 {
     uint pixel_count = (uint) png.info.width * (uint) png.info.height;
     char *p;
@@ -404,7 +434,7 @@ constset Filter : char {
 
 const Filter[5] FIRST_ROW_FILTER = { NONE, SUB, NONE, AVG_FIRST, SUB };
 
-fn void? create_png_image_raw(Png *png, Allocator alloc, char[] data, int x, int y, int color)
+fn void? create_png_image_raw(Png *png, Allocator alloc, char[] data, int x, int y, int color) @local
 {
     int bytes = (png.depth == 16 ? 2 : 1);
     uint stride = (uint) x * (uint) png.info.channel.pixel_sz * (uint) bytes;
@@ -548,7 +578,7 @@ fn void? create_png_image_raw(Png *png, Allocator alloc, char[] data, int x, int
     if (!all_ok) return CORRUPT_PNG~;
 }
 
-fn int paeth(int a, int b, int c)
+fn int paeth(int a, int b, int c) @local
 {
    /* 
     * This formulation looks very different from the reference in the PNG spec, but is
@@ -602,8 +632,8 @@ fn void? create_png_image(Png *png, Allocator alloc, uint raw_len, int color,
             {
                 for (int i = 0; i < w; i++)
                 {
-                    int out_y = j * yspc[p] + yorig[p];
-                    int out_x = i * xspc[p] + xorig[p];
+                    sz out_y = (sz) j * yspc[p] + yorig[p];
+                    sz out_x = (sz) i * xspc[p] + xorig[p];
                     mem::copy(final.ptr + out_y * png.info.width * out_bytes + out_x * out_bytes,
                         png.out.ptr + (j * w + i) * out_bytes, out_bytes);
                 }
@@ -618,7 +648,6 @@ fn void? create_png_image(Png *png, Allocator alloc, uint raw_len, int color,
     png.out = final;
 }
 
-/* TODO compare adler */
 fn char[]? decode_zlib_guesssize(Allocator alloc, char[] input, sz guess_size,
     bool parse_header) @local
 {
@@ -627,7 +656,7 @@ fn char[]? decode_zlib_guesssize(Allocator alloc, char[] input, sz guess_size,
 
     if (parse_header)
     {
-        if (input.len < 6) return TRUNCATED_ZLIB_STREAM~;
+        if (input.len < 7) return TRUNCATED_ZLIB_STREAM~;
 
         uint cmf = input[0];
         uint flg = input[1];

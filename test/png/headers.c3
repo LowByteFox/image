@@ -85,7 +85,7 @@ fn void bad_filter_method_returns_unsupported_filter() @test
 fn void bad_interlace_method_returns_bad_interlace_method() @test
 {
     char[] data = $embed("data/hdr_bad_interlace_2.png");
-    test::@error(png::decode(mem, data), png::BAD_INTERLACE_MEHOD);
+    test::@error(png::decode(mem, data), png::BAD_INTERLACE_METHOD);
 }
 
 fn void missing_idat_returns_corrupt_png() @test

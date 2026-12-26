@@ -1,7 +1,20 @@
 /* SPDX-License-Identifier: ISC */
 module std::gfx::image @private;
 
-import std::math;
+import std::math, std::io;
+
+fn void? fast_skip(InStream stream, sz bytes)
+{
+    char[4096] temp;
+
+    while (bytes)
+    {
+        sz left = math::min(bytes, temp.len);
+
+        io::read_all(stream, temp[:left])!;
+        bytes -= left;
+    }
+}
 
 fn void vertical_flip(Image *image)
 {
