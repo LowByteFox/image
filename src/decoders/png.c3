@@ -15,6 +15,7 @@ excuse {
     INVALID_PLTE,
     IDAT_TOO_LARGE,
     IDAT_LARGE_DATA,
+    UNKNOWN_PNG_CHUNK,
 
     TRUNCATED_ZLIB_STREAM,
     INVALID_ZLIB_HEADER,
@@ -83,9 +84,14 @@ fn void? parse(Png *png, Allocator alloc)
 
     if (!check_header(png.stream)) return NOT_PNG~;
 
+    defer catch if (png.idata) alloc::free(alloc, png.idata);
+    defer catch if (png.expanded) alloc::free(alloc, png.expanded);
+    defer catch if (png.out) alloc::free(alloc, png.out);
+
     for (;;)
     {
         PngChunk chunk = get_chunk_header(png.stream)!;
+
         switch (chunk.type) {
         case png_type('C', 'g', 'B', 'I'):
             png.is_iphone = true;
@@ -133,7 +139,7 @@ fn void? parse(Png *png, Allocator alloc)
             interlace = png.stream.read_byte()!;
             if (interlace > 1) return BAD_INTERLACE_MEHOD~;
 
-            if (!png.info.width || !png.info.height) return image::INVALID_DIMENSIONS~;
+            if (png.info.width <= 0 || png.info.height <= 0) return image::INVALID_DIMENSIONS~;
 
             if (!pal_img_n) {
                 png.info.channel = (Channel) ((color & 2 ? 3 : 1) + (color & 4 ? 1 : 0));
@@ -146,7 +152,8 @@ fn void? parse(Png *png, Allocator alloc)
             }
         case png_type('P', 'L', 'T', 'E'):
             if (first) return CORRUPT_PNG~;
-            if (chunk.len > 256 * 3) return INVALID_PLTE~;
+            if (png.idata) return CORRUPT_PNG~;
+            if (chunk.len == 0 || chunk.len > 256 * 3) return INVALID_PLTE~;
 
             pal_len = chunk.len / 3;
 
@@ -168,13 +175,13 @@ fn void? parse(Png *png, Allocator alloc)
             if (first) return CORRUPT_PNG~;
             if (png.idata) return CORRUPT_PNG~;
             if (pal_img_n) {
-                if (pal_len) return CORRUPT_PNG~;
+                if (!pal_len) return CORRUPT_PNG~;
                 if (chunk.len > pal_len) return CORRUPT_PNG~;
                 pal_img_n = 4;
 
                 for (uint i = 0; i < chunk.len; i++)
                 {
-                    palette[i * 4 * 3] = png.stream.read_byte()!;
+                    palette[i * 4 + 3] = png.stream.read_byte()!;
                 }
             } else {
                 if (!(png.info.channel.ordinal & 1)) return CORRUPT_PNG~;
@@ -191,7 +198,7 @@ fn void? parse(Png *png, Allocator alloc)
                     for (int k = 0; k < png.info.channel.ordinal && k < 3; k++)
                     {
                         tc[k] = ((char) (io::read_be_ushort(png.stream)! & 255)) *
-                            DEPTH_SCALE_TABLE[png.info.channel.ordinal];
+                            DEPTH_SCALE_TABLE[png.depth];
                     }
                 }
             }
@@ -213,7 +220,7 @@ fn void? parse(Png *png, Allocator alloc)
                     idata_limit *= 2;
                 }
 
-                png.idata = alloc::new_array_try(alloc, char, idata_limit)!;
+                png.idata = alloc::realloc_array_try(alloc, png.idata, char, idata_limit)!;
             }
 
             io::read_all(png.stream, png.idata[ioff:chunk.len])!;
@@ -222,6 +229,7 @@ fn void? parse(Png *png, Allocator alloc)
             uint raw_len, bpl;
 
             if (first) return CORRUPT_PNG~;
+            if (chunk.len != 0) return CORRUPT_PNG~;
             if (!png.idata) return CORRUPT_PNG~;
 
             bpl = ((uint) png.info.width * (uint) png.depth + 7) / 8;
@@ -234,14 +242,16 @@ fn void? parse(Png *png, Allocator alloc)
             raw_len = png.expanded.len;
 
             alloc::free(alloc, png.idata);
+            png.idata = {};
 
             create_png_image(png, alloc, raw_len, color, interlace)!;
             if (has_trans)
             {
+                png.info.channel++;
                 if (png.depth == 16) {
-                    compute_transparency16(png, tc16);
+                    compute_transparency16(png, alloc, tc16)!;
                 } else {
-                    compute_transparency(png, tc);
+                    compute_transparency(png, alloc, tc)!;
                 }
             }
             /* de iphone later */
@@ -249,14 +259,15 @@ fn void? parse(Png *png, Allocator alloc)
                 png.info.channel = (Channel) pal_img_n;
 
                 expand_png_palette(png, alloc, &palette, pal_len)!;
-            } else if (has_trans) {
-                png.info.channel++;
             }
 
             alloc::free(alloc, png.expanded);
+            png.expanded = {};
             io::read_be_uint(png.stream)!; /* skip checksum */
+            return;
         default:
-            /* handle error */
+            if (first) return CORRUPT_PNG~;
+            if ((chunk.type & (1u << 29)) == 0) return UNKNOWN_PNG_CHUNK~;
             io::skip(png.stream, chunk.len)!;
             break;
         }
@@ -265,48 +276,70 @@ fn void? parse(Png *png, Allocator alloc)
     }
 }
 
-fn void compute_transparency(Png *png, char[3] tc) @local
+fn void? compute_transparency(Png *png, Allocator alloc, char[3] tc) @local
 {
-    uint pixel_count = (uint) png.info.width * (uint) png.info.height;
-    char *p = png.out.ptr;
+    sz pixel_count = (sz) png.info.width * png.info.height;
+    char[] expanded = alloc::new_array_try(alloc, char, pixel_count * png.info.channel.pixel_sz)!;
+    char *src = png.out.ptr;
+    char *dst = expanded.ptr;
 
     assert(png.info.channel == GRAY_ALPHA || png.info.channel == RGBA);
 
     if (png.info.channel == GRAY_ALPHA) {
-        for (uint i = 0; i < pixel_count; i++)
+        for (sz i = 0; i < pixel_count; i++)
         {
-            p[1] = (p[0] == tc[0] ? 0 : 255);
-            p += 2;
+            dst[0] = src[0];
+            dst[1] = (src[0] == tc[0]) ? 0 : 255;
+            src += 1;
+            dst += 2;
         }
     } else {
-        for (uint i = 0; i < pixel_count; i++)
+        for (sz i = 0; i < pixel_count; i++)
         {
-            if (p[0] == tc[0] && p[1] == tc[1] && p[2] == tc[2]) p[3] = 0;
-            p += 4;
+            dst[0] = src[0];
+            dst[1] = src[1];
+            dst[2] = src[2];
+            dst[3] = (src[0] == tc[0] && src[1] == tc[1] && src[2] == tc[2]) ? 0 : 255;
+            src += 3;
+            dst += 4;
         }
     }
+
+    alloc::free(alloc, png.out);
+    png.out = expanded;
 }
 
-fn void compute_transparency16(Png *png, ushort[3] tc) @local
+fn void? compute_transparency16(Png *png, Allocator alloc, ushort[3] tc) @local
 {
-    uint pixel_count = (uint) png.info.width * (uint) png.info.height;
-    ushort *p = (ushort*) png.out.ptr;
+    sz pixel_count = (sz) png.info.width * png.info.height;
+    char[] expanded = alloc::new_array_try(alloc, char, pixel_count * png.info.channel.pixel_sz * 2)!;
+    ushort *src = (ushort*) png.out.ptr;
+    ushort *dst = (ushort*) expanded.ptr;
 
     assert(png.info.channel == GRAY_ALPHA || png.info.channel == RGBA);
 
     if (png.info.channel == GRAY_ALPHA) {
-        for (uint i = 0; i < pixel_count; i++)
+        for (sz i = 0; i < pixel_count; i++)
         {
-            p[1] = (p[0] == tc[0] ? 0 : 65535);
-            p += 2;
+            dst[0] = src[0];
+            dst[1] = (src[0] == tc[0]) ? 0 : 65535;
+            src += 1;
+            dst += 2;
         }
     } else {
-        for (uint i = 0; i < pixel_count; i++)
+        for (sz i = 0; i < pixel_count; i++)
         {
-            if (p[0] == tc[0] && p[1] == tc[1] && p[2] == tc[2]) p[3] = 0;
-            p += 4;
+            dst[0] = src[0];
+            dst[1] = src[1];
+            dst[2] = src[2];
+            dst[3] = (src[0] == tc[0] && src[1] == tc[1] && src[2] == tc[2]) ? 0 : 65535;
+            src += 3;
+            dst += 4;
         }
     }
+
+    alloc::free(alloc, png.out);
+    png.out = expanded;
 }
 
 fn void? expand_png_palette(Png *png, Allocator alloc, char *palette, uint len)
@@ -317,13 +350,15 @@ fn void? expand_png_palette(Png *png, Allocator alloc, char *palette, uint len)
     
     orig = png.out;
     p2 = alloc::new_array_try(alloc, char, (sz) pixel_count * (uint) png.info.channel.pixel_sz)!;
+    defer catch alloc::free(alloc, p2);
     p = p2.ptr;
     temp_out = p2;
 
     if (png.info.channel == RGB) {
         for (uint i = 0; i < pixel_count; i++)
         {
-            int n = orig[i] * 4;
+            if (orig[i] >= len) return CORRUPT_PNG~;
+            int n = (int) orig[i] * 4;
             p[0] = palette[n];
             p[1] = palette[n + 1];
             p[2] = palette[n + 2];
@@ -332,7 +367,8 @@ fn void? expand_png_palette(Png *png, Allocator alloc, char *palette, uint len)
     } else {
         for (uint i = 0; i < pixel_count; i++)
         {
-            int n = orig[i] * 4;
+            if (orig[i] >= len) return CORRUPT_PNG~;
+            int n = (int) orig[i] * 4;
             p[0] = palette[n];
             p[1] = palette[n + 1];
             p[2] = palette[n + 2];
@@ -391,8 +427,6 @@ fn void? create_png_image_raw(Png *png, Allocator alloc, char[] data, int x, int
             width = (int) img_width_bytes;
         }
 
-        int data_iter = 0;
-
         for (uint j = 0; j < (uint) height; j++)
         {
             char *cur = filter_buf.ptr + (j & 1) * img_width_bytes;
@@ -400,7 +434,8 @@ fn void? create_png_image_raw(Png *png, Allocator alloc, char[] data, int x, int
             char *dest = png.out.ptr + stride * j;
 
             int nk = width * filter_bytes;
-            Filter filter = (Filter) data[data_iter++];
+            Filter filter = (Filter) data[0];
+            data = data[1..];
 
             if ((int) filter > 4)
             {
@@ -412,9 +447,9 @@ fn void? create_png_image_raw(Png *png, Allocator alloc, char[] data, int x, int
 
             switch (filter) {
             case NONE:
-                mem::copy(cur, data[:filter_bytes], nk);
+                mem::copy(cur, data.ptr, nk);
             case SUB:
-                mem::copy(cur, data[:filter_bytes], filter_bytes);
+                mem::copy(cur, data.ptr, filter_bytes);
                 for (int k = filter_bytes; k < nk; k++)
                 {
                     cur[k] = (char) ((data[k] + cur[k - filter_bytes]) & 0xFF);
@@ -443,7 +478,7 @@ fn void? create_png_image_raw(Png *png, Allocator alloc, char[] data, int x, int
                     cur[k] = (char) ((data[k] + paeth(cur[k - filter_bytes], prior[k], prior[k - filter_bytes])) & 0xFF);
                 }
             case AVG_FIRST:
-                mem::copy(cur, data[:filter_bytes], filter_bytes);
+                mem::copy(cur, data.ptr, filter_bytes);
                 for (int k = filter_bytes; k < nk; k++)
                 {
                     cur[k] = (char) ((data[k] + (cur[k - filter_bytes] >> 1)) & 0xFF);
@@ -486,12 +521,13 @@ fn void? create_png_image_raw(Png *png, Allocator alloc, char[] data, int x, int
             } else if (png.depth == 8) {
                 mem::copy(dest, cur, (sz) x * channel.pixel_sz);
             } else if (png.depth == 16) {
+                png.info.is_16_bit = true;
                 ushort *dest16 = (ushort*) dest;
                 uint nsmp = (uint) x * (uint) channel.pixel_sz;
 
                 for (uint i = 0; i < nsmp; i++, dest16++, cur += 2)
                 {
-                    *dest16 = (cur[0] << 8) | cur[1];
+                    *dest16 = ((ushort) cur[0] << 8) | (ushort) cur[1];
                 }
             }
         }
@@ -533,6 +569,8 @@ fn void? create_png_image(Png *png, Allocator alloc, uint raw_len, int color,
         .overflow_mul(out_bytes) ?? image::DIMENSIONS_TOO_LARGE~!;
 
     char[] final = alloc::new_array_try(alloc, char, final_size)!;
+    defer catch alloc::free(alloc, final);
+
     for (int p = 0; p < 7; p++)
     {
         int[] xorig = { 0,4,0,2,0,1,0 };
@@ -546,9 +584,7 @@ fn void? create_png_image(Png *png, Allocator alloc, uint raw_len, int color,
         if (w && h)
         {
             uint img_len = (((((uint) png.info.channel.pixel_sz * (uint) w * (uint) png.depth) + 7) >> 3) + 1) * (uint) h;
-            defer catch alloc::free(alloc, final);
-
-            create_png_image_raw(png, alloc, png.expanded[:raw_len], w, h, color)!;
+            create_png_image_raw(png, alloc, data, w, h, color)!;
 
             for (int j = 0; j < h; j++)
             {
@@ -561,6 +597,8 @@ fn void? create_png_image(Png *png, Allocator alloc, uint raw_len, int color,
                 }
             }
 
+            alloc::free(alloc, png.out);
+            png.out = {};
             data = data[img_len..];
         }
     }
@@ -607,7 +645,7 @@ fn PngChunk? get_chunk_header(InStream stream) @local
     };
 }
 
-const char[] SIGNATURE = { 137, 80, 78, 71, 13, 10, 25, 10 };
+const char[] SIGNATURE = { 137, 80, 78, 71, 13, 10, 26, 10 };
 
 fn bool? test_png(InStream stream)
 {
