@@ -1,3 +1,4 @@
 build/
 *.core
 *.out
+stb_image.h
