@@ -36,7 +36,7 @@ fn int main(String[] args)
     }
 
     if (args.len == 0) usage(prog);
-    image = tga::read(mem, args[0])!!;
+    image = png::read(mem, args[0])!!;
 
     io::printfn("Image Info:");
     io::printfn("type          = %s", image.type);
