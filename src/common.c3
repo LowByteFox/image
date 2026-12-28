@@ -78,10 +78,13 @@ alias ResetFn = fn void?(Image*);
 alias DestroyFn = fn void?(Animation*);
 
 struct Animation {
+    Duration[] delays;
+    int frame_count, loop_count;
+
+    NextFrameFn next;
     <* decoder's opaque context *>
     void *ctx;
 
-    NextFrameFn next;
     ResetFn reset;
     DestroyFn destroy;
 }
