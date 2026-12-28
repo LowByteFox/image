@@ -229,7 +229,7 @@ fn Image? load(Allocator alloc, InStream stream) @private
         }
     }
 
-    image.raw = out;
+    image.data = out;
 
     if (flip_vertically) image::vertical_flip(&image);
 

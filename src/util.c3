@@ -21,7 +21,7 @@ fn void vertical_flip(Image *image)
     char[2048] temp;
     sz bytes_per_row = (sz) image.width * image.channel.pixel_sz;
 
-    char *bytes = image.raw.ptr;
+    char *bytes = image.data.ptr;
 
     for (int row = 0; row < (image.height >> 1); row++)
     {
@@ -50,7 +50,7 @@ fn void horizontal_flip(Image *image)
 
     for (int i = 0; i < image.height; i++)
     {
-        char *row = image.raw.ptr + i * bytes_per_row;
+        char *row = image.data.ptr + i * bytes_per_row;
         
         for (int j = 0; j < image.width / 2; j++)
         {

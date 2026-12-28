@@ -43,7 +43,7 @@ fn Image? load(Allocator alloc, InStream stream) @private
 
     parse(&png, alloc)!;
 
-    image.raw = png.out;
+    image.data = png.out;
     image.type = PNG;
     return image;
 }

@@ -42,6 +42,7 @@ fn int main(String[] args)
     io::printfn("type          = %s", image.type);
     io::printfn("channel       = %s", image.channel);
     io::printfn("width         = %d", image.width);
+    io::printfn("height        = %d", image.height);
     io::printfn("is_16_bit     = %s", image.is_16_bit);
     io::printfn("is_hdr        = %s", image.is_hdr);
     io::printfn("is_iphone_png = %s", image.is_iphone_png);
@@ -70,6 +71,8 @@ fn int main(String[] args)
 
         /* draw image */
         if (dirty) {
+            Frame pixels = { image.data };
+
             for (int y = 0; y < image.info.height; y++) {
                 for (int x = 0; x < image.info.width; x++) {
                     int idx = (y * image.info.width) + x;
@@ -77,31 +80,31 @@ fn int main(String[] args)
                     switch (image.info.channel) {
                     case GRAY:
                         draw_pixel(x, y, {
-                            image.pixels.gray[idx],
-                            image.pixels.gray[idx],
-                            image.pixels.gray[idx],
+                            pixels.gray[idx],
+                            pixels.gray[idx],
+                            pixels.gray[idx],
                             0xFF,
                         });
                     case GRAY_ALPHA:
                         draw_pixel(x, y, {
-                            image.pixels.gray_alpha[idx][0],
-                            image.pixels.gray_alpha[idx][0],
-                            image.pixels.gray_alpha[idx][0],
-                            image.pixels.gray_alpha[idx][1],
+                            pixels.gray_alpha[idx][0],
+                            pixels.gray_alpha[idx][0],
+                            pixels.gray_alpha[idx][0],
+                            pixels.gray_alpha[idx][1],
                         });
                     case RGB:
                         draw_pixel(x, y, {
-                            image.pixels.rgb[idx][0],
-                            image.pixels.rgb[idx][1],
-                            image.pixels.rgb[idx][2],
+                            pixels.rgb[idx][0],
+                            pixels.rgb[idx][1],
+                            pixels.rgb[idx][2],
                             0xFF,
                         });
                     case RGBA:
                         draw_pixel(x, y, {
-                            image.pixels.rgba[idx][0],
-                            image.pixels.rgba[idx][1],
-                            image.pixels.rgba[idx][2],
-                            image.pixels.rgba[idx][3],
+                            pixels.rgba[idx][0],
+                            pixels.rgba[idx][1],
+                            pixels.rgba[idx][2],
+                            pixels.rgba[idx][3],
                         });
                     default:
                         break;
