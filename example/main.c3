@@ -10,6 +10,14 @@ GfxSurface bgsurface;
 bool dirty;
 Image image;
 
+Frame current_frame;
+Clock anim_clock;
+NanoDuration anim_elapsed;
+NanoDuration anim_delay;
+int anim_loops;
+bool anim_started;
+bool anim_done;
+
 fn int main(String[] args)
 {
     String prog = args[0].file_tbasename() ?? args[0];
@@ -37,6 +45,8 @@ fn int main(String[] args)
 
     if (args.len == 0) usage(prog);
     image = png::read(mem, args[0])!!;
+    defer image.destroy();
+    current_frame = { image.data };
 
     io::printfn("Image Info:");
     io::printfn("type          = %s", image.type);
@@ -46,6 +56,7 @@ fn int main(String[] args)
     io::printfn("height        = %d", image.height);
     io::printfn("is_hdr        = %s", image.is_hdr);
     io::printfn("is_iphone_png = %s", image.is_iphone_png);
+    io::printfn("is_animated   = %s", image.anim != null);
 
     if (print_info) return 0;
 
@@ -69,9 +80,11 @@ fn int main(String[] args)
         clock.mark();
         handle_events()!!;
 
+        if (update_animation()) dirty = true;
+
         /* draw image */
         if (dirty) {
-            Frame pixels = { image.data };
+            Frame pixels = current_frame;
 
             for (int y = 0; y < image.info.height; y++) {
                 for (int x = 0; x < image.info.width; x++) {
@@ -123,12 +136,87 @@ fn int main(String[] args)
     return 0;
 }
 
+fn bool update_animation()
+{
+    if (!image.anim || anim_done) return false;
+
+    if (!anim_started)
+    {
+        anim_started = true;
+        anim_clock = clock::now();
+        return step_animation();
+    }
+
+    anim_elapsed += anim_clock.mark();
+    if (anim_elapsed < anim_delay) return false;
+
+    bool updated = false;
+    while (anim_elapsed >= anim_delay && !anim_done)
+    {
+        anim_elapsed -= anim_delay;
+        if (!step_animation()) break;
+        updated = true;
+        if (anim_delay <= (NanoDuration) 0)
+        {
+            anim_elapsed = (NanoDuration) 0;
+            break;
+        }
+    }
+    return updated;
+}
+
+fn bool step_animation()
+{
+    Animation anim = image.anim;
+
+    NextFrame? res = anim.next();
+    if (catch err = res)
+    {
+        if (err != image::NO_MORE_FRAMES)
+        {
+            anim_done = true;
+            return false;
+        }
+
+        AnimationDetails details = anim.details();
+        anim_loops++;
+        if (details.loop_count > 0 && anim_loops >= details.loop_count)
+        {
+            anim_done = true;
+            return false;
+        }
+
+        if (catch anim.reset())
+        {
+            anim_done = true;
+            return false;
+        }
+        res = anim.next();
+    }
+
+    if (try next = res)
+    {
+        current_frame = next.frame;
+        anim_delay = next.show_for.to_nano();
+        return true;
+    }
+
+    anim_done = true;
+    return false;
+}
+
 fn void draw_pixel(int x, int y, char[<4>] color) @inline
 {
     int idx = (y * bgsurface.size.x) + x;
     if (idx >= bgbuffer.len) return;
 
-    bgbuffer[idx] = color;
+    uint a = color[3];
+    bgbuffer[idx] = {
+        (char) (((uint) color[0] * a + 127) / 255),
+        (char) (((uint) color[1] * a + 127) / 255),
+        (char) (((uint) color[2] * a + 127) / 255),
+        (char) a,
+    };
 }
 
 fn void? handle_events()
