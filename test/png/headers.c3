@@ -135,7 +135,7 @@ fn void test_png_probe_and_cursor_preservation() @test
 fn void read_valid_file_from_disk() @test
 {
     Image img = png::read(mem, "test/png/data/hdr_valid_1x1_rgb.png")!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.type, image::Type.PNG);
     test::eq(img.channel, image::Channel.RGB);

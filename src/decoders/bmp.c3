@@ -23,7 +23,9 @@ fn Image? read(Allocator alloc, String filename) @inline
 
 fn Image? load(Allocator alloc, InStream stream) @private
 {
-    Image image;
+    Image image = {
+        .alloc = alloc
+    };
     Data info @noinit;
     char[<4>][256] pal;
 

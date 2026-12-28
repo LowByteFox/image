@@ -7,7 +7,7 @@ fn void adam7_1x1_rgb_single_pass() @test
 {
     char[] data = $embed("data/il_1x1_rgb.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 1);
     test::eq(img.height, 1);
@@ -22,7 +22,7 @@ fn void adam7_9x9_rgb_crosses_8x8_tile_boundary() @test
 {
     char[] data = $embed("data/il_9x9_rgb.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 9);
     test::eq(img.height, 9);
@@ -45,7 +45,7 @@ fn void adam7_9x5_gray1_subbyte_packing_per_pass() @test
 {
     char[] data = $embed("data/il_9x5_gray1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 9);
     test::eq(img.height, 5);
@@ -66,7 +66,7 @@ fn void adam7_5x5_indexed4_palette_expansion() @test
 {
     char[] data = $embed("data/il_5x5_idx4.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 5);
     test::eq(img.height, 5);
@@ -90,7 +90,7 @@ fn void adam7_5x5_rgba16_preserves_depth_u16() @test
 {
     char[] data = $embed("data/il_5x5_rgba16.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 5);
     test::eq(img.height, 5);
@@ -116,7 +116,7 @@ fn void adam7_5x5_rgb8_with_trns() @test
 {
     char[] data = $embed("data/il_5x5_rgb8_trns.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 5);
     test::eq(img.height, 5);

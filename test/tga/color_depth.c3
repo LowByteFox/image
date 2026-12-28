@@ -10,7 +10,7 @@ fn void gray_8bpp_uncompressed() @test
 {
     char[] data = $embed("data/gray8_3x1.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.GRAY);
     test::eq(img.width, 3);
@@ -25,7 +25,7 @@ fn void gray_alpha_16bpp_uncompressed() @test
 {
     char[] data = $embed("data/gray_alpha16_2x1.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.GRAY_ALPHA);
     test::eq(img.width, 2);
@@ -41,7 +41,7 @@ fn void rgb_15bpp_uncompressed() @test
 {
     char[] data = $embed("data/rgb15_3x1.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGB);
     test::eq(img.width, 3);
@@ -66,7 +66,7 @@ fn void rgb_16bpp_uncompressed() @test
 {
     char[] data = $embed("data/rgb16_3x1.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGB);
     test::eq(img.data[0], (char) 255);
@@ -84,7 +84,7 @@ fn void rgb_24bpp_bgr_to_rgb_swap() @test
 {
     char[] data = $embed("data/rgb24_3x1.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGB);
     test::eq(img.data[0], (char) 0xFF); test::eq(img.data[1], (char) 0x00); test::eq(img.data[2], (char) 0x00);
@@ -96,7 +96,7 @@ fn void rgba_32bpp_bgra_to_rgba_preserves_zero_alpha() @test
 {
     char[] data = $embed("data/rgba32_2x1.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGBA);
     test::eq(img.data.len, 8);
@@ -112,7 +112,7 @@ fn void paletted_8bit_idx_8bit_gray_palette() @test
 {
     char[] data = $embed("data/pal8_gray8_2x1.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.GRAY);
     test::eq(img.data[0], (char) 0xAB);
@@ -123,7 +123,7 @@ fn void paletted_8bit_idx_15bit_rgb_palette() @test
 {
     char[] data = $embed("data/pal8_rgb15_2x1.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGB);
     // idx 1 -> (131, 123, 255), idx 0 -> (255, 0, 0)
@@ -135,7 +135,7 @@ fn void paletted_8bit_idx_16bit_rgb_palette() @test
 {
     char[] data = $embed("data/pal8_rgb16_2x1.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGB);
     // idx 0 -> (0, 255, 0), idx 1 -> (131, 123, 255)
@@ -147,7 +147,7 @@ fn void paletted_8bit_idx_24bit_rgb_palette() @test
 {
     char[] data = $embed("data/pal8_rgb24_3x1.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGB);
     // indices [2, 0, 1] -> Blue, Red, Green
@@ -160,7 +160,7 @@ fn void paletted_8bit_idx_32bit_rgba_palette() @test
 {
     char[] data = $embed("data/pal8_rgba32_2x1.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGBA);
     // indices [1, 0]
@@ -174,7 +174,7 @@ fn void paletted_16bit_idx_above_255() @test
 {
     char[] data = $embed("data/pal16_rgb24_2x1.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGB);
     // indices [299, 0]
@@ -186,7 +186,7 @@ fn void paletted_oob_index_clamps_to_entry_zero() @test
 {
     char[] data = $embed("data/pal8_oob_index_2x1.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     // Pixel 0 = idx 1 (Green), Pixel 1 = idx 200 -> clamped to idx 0 (Red)
     test::eq(img.data[0], (char) 0x00); test::eq(img.data[1], (char) 0xFF); test::eq(img.data[2], (char) 0x00);
@@ -231,7 +231,7 @@ fn void rle_single_run_24bpp_4x1() @test
 {
     char[] data = $embed("data/rle_single_run_24bpp_4x1.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGB);
     test::eq(img.width, 4);
@@ -248,7 +248,7 @@ fn void rle_single_raw_24bpp_3x1() @test
 {
     char[] data = $embed("data/rle_single_raw_24bpp_3x1.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.data[0], (char) 0xFF); test::eq(img.data[1], (char) 0x00); test::eq(img.data[2], (char) 0x00);
     test::eq(img.data[3], (char) 0x00); test::eq(img.data[4], (char) 0xFF); test::eq(img.data[5], (char) 0x00);
@@ -259,7 +259,7 @@ fn void rle_single_run_gray8_4x1() @test
 {
     char[] data = $embed("data/rle_single_run_gray8_4x1.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.GRAY);
     for (int i = 0; i < 4; i++) test::eq(img.data[i], (char) 0x5A);
@@ -269,7 +269,7 @@ fn void rle_single_run_pal8_4x1() @test
 {
     char[] data = $embed("data/rle_single_run_pal8_4x1.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGB);
     for (int i = 0; i < 4; i++)

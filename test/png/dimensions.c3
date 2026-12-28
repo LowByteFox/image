@@ -49,7 +49,7 @@ fn void odd_7x3_gray8_decodes_accurately() @test
 {
     char[] data = $embed("data/dim_odd_7x3_gray8.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 7);
     test::eq(img.height, 3);

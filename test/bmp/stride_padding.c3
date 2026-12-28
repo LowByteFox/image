@@ -7,7 +7,7 @@ import std::gfx::image::bmp;
 fn void assert_24bpp_pattern(char[] data, int w, int h) @local
 {
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, w);
     test::eq(img.height, h);
@@ -69,7 +69,7 @@ fn void pad_16bpp_width1_pad2() @test
 {
     char[] data = $embed("data/pad_16bpp_w1_pad2.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 1);
     test::eq(img.height, 2);
@@ -89,7 +89,7 @@ fn void pad_16bpp_width2_pad0() @test
 {
     char[] data = $embed("data/pad_16bpp_w2_pad0.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 2);
     test::eq(img.height, 2);
@@ -117,7 +117,7 @@ fn void pad_1bpp_width1_pad3() @test
 {
     char[] data = $embed("data/pad_1bpp_w1_pad3.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 1);
     test::eq(img.height, 2);
@@ -134,7 +134,7 @@ fn void pad_1bpp_width8_byte_boundary() @test
 {
     char[] data = $embed("data/pad_1bpp_w8_pad3.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     // 0xA5 = 1010_0101
     char[8] bits = { 1, 0, 1, 0, 0, 1, 0, 1 };
@@ -153,7 +153,7 @@ fn void pad_1bpp_width9_crosses_byte_boundary() @test
 {
     char[] data = $embed("data/pad_1bpp_w9_pad2.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     char[9] bits = { 1, 0, 1, 0, 0, 1, 0, 1, 1 };
     test::eq(img.width, 9);
@@ -171,7 +171,7 @@ fn void pad_1bpp_width32_dword_boundary_pad0() @test
 {
     char[] data = $embed("data/pad_1bpp_w32_pad0.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 32);
     test::eq(img.height, 1);
@@ -188,7 +188,7 @@ fn void pad_1bpp_width33_crosses_dword_boundary() @test
 {
     char[] data = $embed("data/pad_1bpp_w33_pad3.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 33);
     test::eq(img.height, 1);
@@ -205,7 +205,7 @@ fn void vertical_flip_wide_row_exceeding_2048_temp_buffer() @test
 {
     char[] data = $embed("data/vflip_wide_row_700x2_24bpp.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 700);
     test::eq(img.height, 2);
@@ -238,7 +238,7 @@ fn void vertical_flip_wide_row_exceeding_2048_temp_buffer() @test
 fn void assert_pal16_pattern(char[] data, int w, int h) @local
 {
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, w);
     test::eq(img.height, h);
@@ -322,7 +322,7 @@ fn void vertical_flip_odd_height_3_preserves_middle_row() @test
 {
     char[] data = $embed("data/dim_bottom_up_1x3_odd_height.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 1);
     test::eq(img.height, 3);

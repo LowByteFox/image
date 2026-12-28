@@ -9,7 +9,7 @@ fn void assert_rejected_after_header(char[] data, String label) @local
     Image? res = png::decode(mem, data);
     if (try img = res)
     {
-        alloc::free(mem, img.data);
+        img.destroy();
         test::@check(false, "expected decode error for %s, but succeeded (%dx%d, channel=%s)",
             label, img.width, img.height, img.channel);
         return;
@@ -26,7 +26,7 @@ fn void assert_invalid_or_large_dims(char[] data, String label) @local
     Image? res = png::decode(mem, data);
     if (try img = res)
     {
-        alloc::free(mem, img.data);
+        img.destroy();
         test::@check(false, "expected dimension error for %s, but succeeded (%dx%d)",
             label, img.width, img.height);
         return;
@@ -47,7 +47,7 @@ fn void bug1_valid_signature_decodes_1x1_rgb() @test
 {
     char[] data = $embed("data/bug1_valid_1x1_rgb.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.type, image::Type.PNG);
     test::eq(img.channel, image::Channel.RGB);
@@ -90,7 +90,7 @@ fn void bug2_iend_trailing_bytes_ignored() @test
 {
     char[] data = $embed("data/bug2_valid_1x1_rgb_trailing.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 1);
     test::eq(img.height, 1);
@@ -117,7 +117,7 @@ fn void bug3_scanline_filters_none_sub_up_paeth_4x4_rgb() @test
 {
     char[] data = $embed("data/bug3_filters_4x4_rgb.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 4);
     test::eq(img.height, 4);
@@ -140,7 +140,7 @@ fn void bug3_tall_narrow_1x4_gray_no_oob_panic() @test
 {
     char[] data = $embed("data/bug3_tall_narrow_1x4_gray.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 1);
     test::eq(img.height, 4);
@@ -162,7 +162,7 @@ fn void bug4_avg_filter_sum_ge_256_no_char_overflow() @test
 {
     char[] data = $embed("data/bug4_avg_filter_overflow_2x2_gray.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 2);
     test::eq(img.height, 2);
@@ -184,7 +184,7 @@ fn void bug5_16bit_gray_decodes_and_sets_depth_u16() @test
 {
     char[] data = $embed("data/bug5_16bit_2x1_gray.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 2);
     test::eq(img.height, 1);
@@ -201,7 +201,7 @@ fn void bug5_16bit_rgb_decodes_and_sets_depth_u16() @test
 {
     char[] data = $embed("data/bug5_16bit_1x1_rgb.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 1);
     test::eq(img.height, 1);
@@ -224,7 +224,7 @@ fn void bug6_palette_indices_ge_64_do_not_wrap() @test
 {
     char[] data = $embed("data/bug6_palette_idx_ge64_5x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 5);
     test::eq(img.height, 1);
@@ -251,7 +251,7 @@ fn void bug7_multi_idat_over_4096_preserves_data_without_leak() @test
 {
     char[] data = $embed("data/bug7_multi_idat_over_4096.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 64);
     test::eq(img.height, 28);
@@ -282,7 +282,7 @@ fn void bug8_trns_gray8_expands_to_gray_alpha() @test
 {
     char[] data = $embed("data/bug8_trns_gray8_2x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 2);
     test::eq(img.height, 1);
@@ -298,7 +298,7 @@ fn void bug8_trns_gray4_scales_by_depth_not_ordinal() @test
 {
     char[] data = $embed("data/bug8_trns_gray4_2x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 2);
     test::eq(img.height, 1);
@@ -314,7 +314,7 @@ fn void bug8_trns_rgb8_expands_to_rgba_with_opaque_alpha() @test
 {
     char[] data = $embed("data/bug8_trns_rgb8_2x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 2);
     test::eq(img.height, 1);
@@ -336,7 +336,7 @@ fn void bug8_trns_rgb16_expands_to_rgba16() @test
 {
     char[] data = $embed("data/bug8_trns_rgb16_2x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 2);
     test::eq(img.height, 1);
@@ -366,7 +366,7 @@ fn void bug9_trns_indexed_applies_alpha_and_defaults_remaining_to_ff() @test
 {
     char[] data = $embed("data/bug9_trns_indexed_4x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 4);
     test::eq(img.height, 1);
@@ -389,7 +389,7 @@ fn void bug9_trns_indexed_100_entries_no_palette_overflow() @test
 {
     char[] data = $embed("data/bug9_trns_indexed_100entries.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 2);
     test::eq(img.height, 1);
@@ -422,7 +422,7 @@ fn void bug10_adam7_interlaced_8x8_rgb_all_7_passes() @test
 {
     char[] data = $embed("data/bug10_interlaced_8x8_rgb.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 8);
     test::eq(img.height, 8);
@@ -445,7 +445,7 @@ fn void bug10_adam7_interlaced_3x3_rgb_skips_empty_passes() @test
 {
     char[] data = $embed("data/bug10_interlaced_3x3_rgb.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 3);
     test::eq(img.height, 3);

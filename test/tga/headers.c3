@@ -36,7 +36,7 @@ fn void valid_24bpp_1x1_decodes() @test
 {
     char[] data = $embed("data/valid_24bpp_1x1.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.type, image::Type.TGA);
     test::eq(img.channel, image::Channel.RGB);
@@ -52,7 +52,7 @@ fn void image_id_offset_15_skipped() @test
 {
     char[] data = $embed("data/valid_offset_15_1x1.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 1);
     test::eq(img.height, 1);
@@ -66,7 +66,7 @@ fn void image_id_offset_255_max_skipped() @test
 {
     char[] data = $embed("data/valid_offset_255_1x1.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 1);
     test::eq(img.height, 1);
@@ -86,7 +86,7 @@ fn void trailing_tga2_footer_ignored() @test
 {
     char[] data = $embed("data/valid_trailing_footer_1x1.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.type, image::Type.TGA);
     test::eq(img.width, 1);
@@ -102,7 +102,7 @@ fn void info_bitstruct_flags_zero_initialized() @test
     test::eq(poison_stack(), (char) 0xFF);
 
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.depth, image::Depth.U8);
     test::eq(img.is_hdr, false);
@@ -141,7 +141,7 @@ fn void test_tga_paletted_probe_and_cursor_preservation() @test
 fn void read_valid_file_from_disk() @test
 {
     Image img = tga::read(mem, "test/tga/data/valid_24bpp_1x1.tga")!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.type, image::Type.TGA);
     test::eq(img.channel, image::Channel.RGB);

@@ -9,7 +9,7 @@ fn void assert_decode_rejected(char[] data, String label) @local
     Image? res = bmp::decode(mem, data);
     if (try img = res)
     {
-        alloc::free(mem, img.data);
+        img.destroy();
         test::@check(false, "expected decode error for %s, but succeeded (%dx%d, channel=%s)",
             label, img.width, img.height, img.channel);
     }
@@ -31,7 +31,7 @@ fn void bug1_4bpp_width2_decodes_without_oob() @test
 {
     char[] data = $embed("data/bug_4bpp_2x1_oob.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 2);
     test::eq(img.height, 1);
@@ -50,7 +50,7 @@ fn void bug1_8bpp_width2_decodes_without_oob() @test
 {
     char[] data = $embed("data/bug_8bpp_2x1_oob.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 2);
     test::eq(img.height, 1);
@@ -68,7 +68,7 @@ fn void bug1_8bpp_width4_no_premature_eof() @test
 {
     char[] data = $embed("data/bug_8bpp_4x1_premature_eof.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 4);
     test::eq(img.height, 1);
@@ -119,7 +119,7 @@ fn void bug6_info_bitstruct_flags_zero_initialized() @test
     test::eq(poison_stack(), (char) 0xFF);
 
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.depth, image::Depth.U8);
     test::eq(img.is_hdr, false);

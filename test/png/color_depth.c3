@@ -75,7 +75,7 @@ fn void gray_1bit_9x2_ignores_trailing_padding_bits() @test
 {
     char[] data = $embed("data/cd_gray1_9x2.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 9);
     test::eq(img.height, 2);
@@ -97,7 +97,7 @@ fn void gray_2bit_5x2_scales_to_00_55_aa_ff() @test
 {
     char[] data = $embed("data/cd_gray2_5x2.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 5);
     test::eq(img.height, 2);
@@ -118,7 +118,7 @@ fn void gray_4bit_3x2_scales_by_0x11_and_ignores_odd_nibble() @test
 {
     char[] data = $embed("data/cd_gray4_3x2.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 3);
     test::eq(img.height, 2);
@@ -136,7 +136,7 @@ fn void gray_8bit_3x1() @test
 {
     char[] data = $embed("data/cd_gray8_3x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.GRAY);
     test::eq(img.depth, image::Depth.U8);
@@ -150,7 +150,7 @@ fn void gray_16bit_2x2() @test
 {
     char[] data = $embed("data/cd_gray16_2x2.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 2);
     test::eq(img.height, 2);
@@ -169,7 +169,7 @@ fn void rgb_8bit_2x1() @test
 {
     char[] data = $embed("data/cd_rgb8_2x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGB);
     test::eq(img.depth, image::Depth.U8);
@@ -186,7 +186,7 @@ fn void rgb_16bit_2x1() @test
 {
     char[] data = $embed("data/cd_rgb16_2x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGB);
     test::eq(img.depth, image::Depth.U16);
@@ -205,7 +205,7 @@ fn void gray_alpha_8bit_2x1() @test
 {
     char[] data = $embed("data/cd_ga8_2x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.GRAY_ALPHA);
     test::eq(img.depth, image::Depth.U8);
@@ -220,7 +220,7 @@ fn void gray_alpha_16bit_2x1() @test
 {
     char[] data = $embed("data/cd_ga16_2x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.GRAY_ALPHA);
     test::eq(img.depth, image::Depth.U16);
@@ -237,7 +237,7 @@ fn void rgba_8bit_2x1() @test
 {
     char[] data = $embed("data/cd_rgba8_2x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGBA);
     test::eq(img.depth, image::Depth.U8);
@@ -256,7 +256,7 @@ fn void rgba_16bit_2x1() @test
 {
     char[] data = $embed("data/cd_rgba16_2x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGBA);
     test::eq(img.depth, image::Depth.U16);
@@ -277,7 +277,7 @@ fn void indexed_1bit_3x1() @test
 {
     char[] data = $embed("data/cd_idx1_3x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGB);
     test::eq(img.data.len, 9);
@@ -295,7 +295,7 @@ fn void indexed_2bit_5x1() @test
 {
     char[] data = $embed("data/cd_idx2_5x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGB);
     test::eq(img.data.len, 15);
@@ -313,7 +313,7 @@ fn void indexed_4bit_3x1() @test
 {
     char[] data = $embed("data/cd_idx4_3x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGB);
     test::eq(img.data.len, 9);
@@ -331,7 +331,7 @@ fn void indexed_8bit_3x1() @test
 {
     char[] data = $embed("data/cd_idx8_3x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGB);
     test::eq(img.data.len, 9);
@@ -371,7 +371,7 @@ fn void rgb8_with_optional_plte_accepted() @test
 {
     char[] data = $embed("data/cd_rgb8_with_optional_plte.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGB);
     test::eq(img.data[0], (char) 0x11);
@@ -383,7 +383,7 @@ fn void trns_gray1_scales_and_sets_alpha() @test
 {
     char[] data = $embed("data/cd_trns_gray1_2x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.GRAY_ALPHA);
     test::eq(img.data.len, 4);
@@ -397,7 +397,7 @@ fn void trns_gray2_scales_and_sets_alpha() @test
 {
     char[] data = $embed("data/cd_trns_gray2_4x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.GRAY_ALPHA);
     test::eq(img.data.len, 8);
@@ -412,7 +412,7 @@ fn void trns_gray16_expands_to_gray_alpha16() @test
 {
     char[] data = $embed("data/cd_trns_gray16_2x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.GRAY_ALPHA);
     test::eq(img.depth, image::Depth.U16);

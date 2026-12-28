@@ -19,38 +19,88 @@ excuse {
 
     TRUNCATED_ZLIB_STREAM,
     INVALID_ZLIB_HEADER,
-    UNSUPPORTED_ZLIB_DICT
+    UNSUPPORTED_ZLIB_DICT,
+
+    INVALID_FRAME_SEQUENCE
 }
 
+<*
+ Parameter `data` must outlive `Image`
+*>
 fn Image? decode(Allocator alloc, char[] data) @inline
-    => load(alloc, &&io::wrap_bytes(data));
+{
+    ByteReader *reader = alloc::new_try(alloc, ByteReader)!;
+    defer catch alloc::free(alloc, reader);
+
+    *reader = io::wrap_bytes(data);
+    Image res = load(alloc, reader, true)!;
+
+    if (!res.anim) alloc::free(alloc, reader);
+
+    return res;
+}
 
 fn Image? read(Allocator alloc, String filename) @inline
 {
-    File file = file::open(filename, "rb")!;
-    defer (void) file.close();
+    File *file = alloc::new_try(alloc, File)!;
+    defer catch alloc::free(alloc, file);
 
-    return load(alloc, &file);
+    *file = file::open(filename, "rb")!;
+    defer catch (void) file.close();
+
+    Image res = load(alloc, file, true)!;
+
+    if (!res.anim)
+    {
+        (void) file.close();
+        alloc::free(alloc, file);
+    }
+
+    return res;
 }
 
-fn Image? load(Allocator alloc, InStream stream) @private
+fn Image? load(Allocator alloc, InStream stream, bool is_owned = false) @private
 {
-    Image image;
-    Png png = {
-        .info = &image.info,
+    Image image = {
+        .alloc = alloc
+    };
+
+    PngAnimation *anim = alloc::new_try(alloc, PngAnimation)!;
+    defer catch alloc::free(alloc, anim);
+    *anim = {
+        .alloc = alloc,
+        .stream = stream,
+        
+        .is_owned_stream = is_owned
+    };
+    anim.info.depth = U8;
+    anim.info.type = PNG;
+
+    anim.png = {
+        .info = &anim.info,
         .stream = stream,
     };
 
-    image.depth = U8;
-    parse(&png, alloc)!;
+    parse(anim, alloc)!;
 
-    image.data = png.out;
-    image.type = PNG;
+    image.info = anim.info;
+    image.data = anim.png.out;
+    anim.png.out = {};
+
+    if (anim.is_apng) {
+        image.anim = anim;
+        anim.canvas = alloc::new_array_try(alloc, char, (sz) image.width * image.height *
+            image.depth.bytes * image.channel.pixel_sz)!;
+        defer catch alloc::free(alloc, anim.canvas);
+        anim.reset()!;
+    } else {
+        alloc::free(alloc, anim);
+    }
     return image;
 }
 
 /* utils */
-struct Png @local {
+struct Png @private {
     Info *info;
     InStream stream;
     ZlibBuffer idata;
@@ -69,7 +119,7 @@ struct Png @local {
     int interlace, color;
 }
 
-struct PngChunk @local {
+struct PngChunk @private {
     uint len, type;
 }
 
@@ -77,9 +127,11 @@ const char[9] DEPTH_SCALE_TABLE = {
     0, 0xff, 0x55, 0, 0x11, 0, 0, 0, 0x01
 };
 
-fn void? parse(Png *png, Allocator alloc) @local
+fn void? parse(PngAnimation *anim, Allocator alloc) @local
 {
+    Png *png = &anim.png;
     bool first = true;
+    bool seen_idat;
 
     if (!check_header(png.stream)) return NOT_PNG~;
 
@@ -88,6 +140,8 @@ fn void? parse(Png *png, Allocator alloc) @local
 
     for (;;)
     {
+        sz chunk_start = png.stream.cursor() ?? 0;
+
         PngChunk chunk;
         chunk.len = io::read_be_uint(png.stream)!;
         InStream original_stream = png.stream;
@@ -99,6 +153,15 @@ fn void? parse(Png *png, Allocator alloc) @local
         defer png.stream = original_stream;
 
         chunk.type = io::read_be_uint(png.stream)!;
+
+        if (seen_idat && anim.frame0_is_idat && chunk.type !=
+            png_type('I', 'D', 'A', 'T'))
+        {
+            anim.start_cursor = anim.idat_start;
+            decode_frame(png, alloc, png.info.width, png.info.height)!;
+            png.idata.destroy(alloc);
+            return;
+        }
 
         switch (chunk.type) {
         case png_type('C', 'g', 'B', 'I'):
@@ -217,6 +280,11 @@ fn void? parse(Png *png, Allocator alloc) @local
             if (first) return CORRUPT_PNG~;
             if (png.pal_img_n && !png.pal_len) return CORRUPT_PNG~;
 
+            if (!seen_idat)
+            {
+                seen_idat = true;
+                anim.idat_start = chunk_start;
+            }
             png.idata.append(alloc, png.stream, chunk.len)!;
         case png_type('I', 'E', 'N', 'D'):
 
@@ -229,6 +297,27 @@ fn void? parse(Png *png, Allocator alloc) @local
 
             if (!crc.check(io::read_be_uint(original_stream))!) return image::CHECKSUM_FAILED~;
             return;
+        case png_type('a', 'c', 'T', 'L'):
+            if (chunk.len != 8) return CORRUPT_PNG~;
+            anim.num_frames = io::read_be_uint(png.stream)!;
+            anim.num_plays = io::read_be_uint(png.stream)!;
+            anim.is_apng = true;
+        case png_type('f', 'c', 'T', 'L'):
+            FrameControl f = parse_fctl(png.stream, chunk.len, &anim.expected_seq)!;
+
+            if (!seen_idat) {
+                anim.frame0_is_idat = true;
+                anim.start_fctl = f;
+            } else {
+                if (!crc.check(io::read_be_uint(original_stream))!) return image::CHECKSUM_FAILED~;
+
+                anim.start_fctl = f;
+                anim.start_cursor = original_stream.cursor() ?? 0;
+
+                decode_frame(png, alloc, png.info.width, png.info.height)!;
+                png.idata.destroy(alloc);
+                return;
+            }
         default:
             if (first) return CORRUPT_PNG~;
             if ((chunk.type & (1u << 29)) == 0) return UNKNOWN_PNG_CHUNK~;
@@ -240,7 +329,7 @@ fn void? parse(Png *png, Allocator alloc) @local
     }
 }
 
-fn void? decode_frame(Png *png, Allocator alloc, int w, int h) @local
+fn void? decode_frame(Png *png, Allocator alloc, int w, int h) @private
 {
     defer {
         if (png.expanded) alloc::free(alloc, png.expanded);
@@ -727,7 +816,7 @@ fn char[]? decode_zlib_guesssize(Allocator alloc, char[] input, sz guess_size,
     return expanded;
 }
 
-macro uint png_type(uint a, uint b, uint c, uint d) =>
+macro uint png_type(uint a, uint b, uint c, uint d) @private =>
     ((a) << 24) + ((b) << 16) + ((c) << 8) + (d);
 
 const char[] SIGNATURE = { 137, 80, 78, 71, 13, 10, 26, 10 };
@@ -750,7 +839,7 @@ fn bool check_header(InStream stream) @local
     return true;
 }
 
-struct CrcStream (InStream) @local {
+struct CrcStream (InStream) @private {
     InStream inner;
     Crc32 crc;
 }

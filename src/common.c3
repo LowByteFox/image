@@ -104,3 +104,18 @@ struct BakedAnimation {
     <* 0 means infinite, N means N times *>
     int loop_count;
 }
+
+fn void Image.destroy(&self)
+{
+    if (self.data) 
+    {
+        alloc::free(self.alloc, self.data);
+        self.data = {};
+    }
+
+    if (self.anim)
+    {
+        self.anim.destroy();
+        self.anim = {};
+    }
+}

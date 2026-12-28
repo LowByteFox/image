@@ -6,7 +6,7 @@ import std::gfx::image::png;
 fn void verify_row0_rgb(char[] data) @local
 {
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 4);
     test::eq(img.height, 1);
@@ -54,7 +54,7 @@ fn void multirow_16bit_rgb_all_5_filters() @test
 {
     char[] data = $embed("data/flt_16bit_all5_3x5_rgb.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 3);
     test::eq(img.height, 5);
@@ -79,7 +79,7 @@ fn void multirow_rgba_all_5_filters_high_avg_and_paeth_ties() @test
 {
     char[] data = $embed("data/flt_rgba_all5_4x5.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 4);
     test::eq(img.height, 5);

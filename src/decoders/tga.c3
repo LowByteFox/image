@@ -22,7 +22,9 @@ fn Image? read(Allocator alloc, String filename) @inline
 
 fn Image? load(Allocator alloc, InStream stream) @private
 {
-    Image image;
+    Image image = {
+        .alloc = alloc
+    };
 
     int offset = stream.read_byte()!;
     int cmap_type = stream.read_byte()!;

@@ -10,7 +10,7 @@ fn void pal_8bpp_1x1_psize1_valid() @test
 {
     char[] data = $embed("data/pal_8bpp_1x1_psize1.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 1);
     test::eq(img.height, 1);
@@ -24,7 +24,7 @@ fn void pal_8bpp_1x1_psize256_max_valid() @test
 {
     char[] data = $embed("data/pal_8bpp_1x1_psize256.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.data[0], (char) 0xFE);
     test::eq(img.data[1], (char) 0xDC);
@@ -47,7 +47,7 @@ fn void pal_8bpp_remainder_gap_skipped() @test
 {
     char[] data = $embed("data/pal_8bpp_1x1_remainder_skip.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.data[0], (char) 0x12);
     test::eq(img.data[1], (char) 0x34);
@@ -58,7 +58,7 @@ fn void pal_os2_1bpp_rgb_triples_and_remainder_skip() @test
 {
     char[] data = $embed("data/pal_os2_1bpp_1x1.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.data[0], (char) 0x11);
     test::eq(img.data[1], (char) 0x22);
@@ -141,7 +141,7 @@ fn void bitfields_16bpp_rgb555_default() @test
 {
     char[] data = $embed("data/bf_16bpp_rgb555_default.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGB);
     test::eq(img.data[0], (char) 255);
@@ -153,7 +153,7 @@ fn void bitfields_16bpp_rgb565() @test
 {
     char[] data = $embed("data/bf_16bpp_rgb565.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGB);
     test::eq(img.data[0], (char) 132);
@@ -165,7 +165,7 @@ fn void bitfields_16bpp_v3_rgba4444() @test
 {
     char[] data = $embed("data/bf_16bpp_rgba4444_v3.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGBA);
     test::eq(img.data[0], (char) 0xFF);
@@ -178,7 +178,7 @@ fn void bitfields_16bpp_v3_rgba5551() @test
 {
     char[] data = $embed("data/bf_16bpp_rgba5551_v3.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGBA);
     test::eq(img.width, 2);
@@ -201,7 +201,7 @@ fn void bitfields_32bpp_v1_rgb_easy_path() @test
 {
     char[] data = $embed("data/bf_32bpp_v1_rgb.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGB);
     test::eq(img.data.len, 3);
@@ -214,7 +214,7 @@ fn void bitfields_32bpp_v3_bgra_easy_path() @test
 {
     char[] data = $embed("data/bf_32bpp_v3_bgra_easy.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGBA);
     test::eq(img.data.len, 4);
@@ -228,7 +228,7 @@ fn void bitfields_32bpp_v3_rgba_swapped_shiftsigned_path() @test
 {
     char[] data = $embed("data/bf_32bpp_v3_rgba_swapped.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGBA);
     test::eq(img.data.len, 4);
@@ -266,7 +266,7 @@ fn void pal_4bpp_out_of_range_index_decodes_zero() @test
 {
     char[] data = $embed("data/pal_4bpp_oob_index_zeros.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     // Pixel 0 = Red (index 0), Pixel 1 = Black (index 15 > psize 2)
     test::eq(img.data[0], (char) 255);
@@ -281,7 +281,7 @@ fn void pal_8bpp_out_of_range_index_decodes_zero() @test
 {
     char[] data = $embed("data/pal_8bpp_oob_index_zeros.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     // Pixel 0 = Green (index 1), Pixel 1 = Black (index 200 > psize 2)
     test::eq(img.data[0], (char) 0);
@@ -296,7 +296,7 @@ fn void pal_os2_4bpp_3x2_rgb_triples() @test
 {
     char[] data = $embed("data/pal_os2_4bpp_3x2.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     // Decoded row 0 (flipped from file row 1): White(3), Blue(2), Green(1)
     test::eq(img.data[0], (char) 255); test::eq(img.data[1], (char) 255); test::eq(img.data[2], (char) 255);
@@ -312,7 +312,7 @@ fn void pal_os2_8bpp_3x2_rgb_triples() @test
 {
     char[] data = $embed("data/pal_os2_8bpp_3x2.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.data[0], (char) 255); test::eq(img.data[1], (char) 255); test::eq(img.data[2], (char) 255);
     test::eq(img.data[3], (char) 0);   test::eq(img.data[4], (char) 0);   test::eq(img.data[5], (char) 255);
@@ -332,7 +332,7 @@ fn void bitfields_32bpp_v1_compress3_easy_path() @test
 {
     char[] data = $embed("data/bf_32bpp_v1_bitfields_easy.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGB);
     test::eq(img.data.len, 3);
@@ -345,7 +345,7 @@ fn void bitfields_32bpp_v3_zero_alpha_mask_decodes_rgb() @test
 {
     char[] data = $embed("data/bf_32bpp_v3_bitfields_no_alpha.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGB);
     test::eq(img.data.len, 3);
@@ -358,7 +358,7 @@ fn void bitfields_32bpp_v3_all_zero_alpha_preserved() @test
 {
     char[] data = $embed("data/bf_32bpp_v3_all_zero_alpha_preserved.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGBA);
     test::eq(img.data[0], (char) 0x11); test::eq(img.data[1], (char) 0x22); test::eq(img.data[2], (char) 0x33); test::eq(img.data[3], (char) 0x00);
@@ -369,7 +369,7 @@ fn void bitfields_32bpp_v3_1_2_3_7_bit_channels() @test
 {
     char[] data = $embed("data/bf_32bpp_v3_channel_bitwidths.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGBA);
     test::eq(img.data[0], (char) 255);
@@ -382,7 +382,7 @@ fn void v3_24bpp_compress0_ignores_header_masks() @test
 {
     char[] data = $embed("data/bf_v3_24bpp_compress0_ignores_header_masks.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGB);
     test::eq(img.data[0], (char) 0x11);

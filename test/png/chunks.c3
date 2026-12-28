@@ -7,7 +7,7 @@ fn void ancillary_chunks_skipped_cleanly() @test
 {
     char[] data = $embed("data/chk_ancillary_skipped.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 1);
     test::eq(img.height, 1);
@@ -21,7 +21,7 @@ fn void zero_byte_idat_before_valid_idat_accepted() @test
 {
     char[] data = $embed("data/chk_zero_idat_then_valid.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 1);
     test::eq(img.height, 1);
@@ -40,7 +40,7 @@ fn void multi_idat_1byte_each_reassembled() @test
 {
     char[] data = $embed("data/chk_multi_idat_1byte_each.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 1);
     test::eq(img.height, 1);

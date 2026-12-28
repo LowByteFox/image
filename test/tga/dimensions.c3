@@ -25,7 +25,7 @@ fn void horizontal_flip_1x1_preserves_pixel() @test
 {
     char[] data = $embed("data/hflip_1x1_24bpp.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 1);
     test::eq(img.height, 1);
@@ -38,7 +38,7 @@ fn void horizontal_flip_2x1_even_width() @test
 {
     char[] data = $embed("data/hflip_2x1_24bpp.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 2);
     test::eq(img.height, 1);
@@ -56,7 +56,7 @@ fn void horizontal_flip_3x1_odd_width_preserves_middle() @test
 {
     char[] data = $embed("data/hflip_3x1_24bpp.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 3);
     test::eq(img.height, 1);
@@ -109,7 +109,7 @@ fn void dim_256x256_uncomp_rgb24_bgr_swap_above_64k_pixels() @test
     }
 
     Image img = tga::decode(mem, buf)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.data[0], (char) 0x11);
     test::eq(img.data[1], (char) 0x22);
@@ -130,7 +130,7 @@ fn void dim_256x257_uncomp_gray8_above_64k_pixels() @test
     for (sz i = 0; i < pixels; i++) buf[18 + i] = 0x55;
 
     Image img = tga::decode(mem, buf)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.data[0], (char) 0x55);
     test::eq(img.data[256 * 256], (char) 0x55);
@@ -148,7 +148,7 @@ fn void dim_256x256_uncomp_indexed8_above_64k_pixels() @test
     for (sz i = 0; i < pixels; i++) buf[19 + i] = 0;
 
     Image img = tga::decode(mem, buf)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.data[0], (char) 0x77);
     test::eq(img.data[pixels - 1], (char) 0x77);
@@ -158,7 +158,7 @@ fn void dim_256x256_rle_gray8_above_64k_pixels() @test
 {
     char[] data = $embed("data/bug4_256x256_rle_gray8.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.data.len, (sz) 256 * 256);
     test::eq(img.data[0], (char) 0xAB);

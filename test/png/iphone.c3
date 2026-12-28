@@ -8,7 +8,7 @@ fn void assert_rejected_after_header(char[] data, String label) @local
     Image? res = png::decode(mem, data);
     if (try img = res)
     {
-        alloc::free(mem, img.data);
+        img.destroy();
         test::@check(false, "expected decode error for %s, but succeeded", label);
         return;
     }
@@ -28,7 +28,7 @@ fn void cgbi_rgb8_swaps_bgr_to_rgb_and_sets_flag() @test
 {
     char[] data = $embed("data/cgbi_rgb8_2x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.type, image::Type.PNG);
     test::eq(img.channel, image::Channel.RGB);
@@ -52,7 +52,7 @@ fn void cgbi_rgba8_swaps_bgra_unpremultiplies_and_handles_zero_alpha() @test
 {
     char[] data = $embed("data/cgbi_rgba8_4x1_unpremultiply.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGBA);
     test::eq(img.width, 4);
@@ -76,7 +76,7 @@ fn void cgbi_rgba8_filtered_scanlines_de_iphoned_after_unfiltering() @test
 {
     char[] data = $embed("data/cgbi_rgba8_2x2_filtered.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.channel, image::Channel.RGBA);
     test::eq(img.width, 2);

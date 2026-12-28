@@ -68,7 +68,7 @@ fn void positive_height_bottom_up_vertical_flip() @test
 {
     char[] data = $embed("data/dim_bottom_up_2x2_24bpp.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 2);
     test::eq(img.height, 2);
@@ -97,7 +97,7 @@ fn void negative_height_top_down_no_flip() @test
 {
     char[] data = $embed("data/dim_top_down_2x2_24bpp.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.data);
+    defer img.destroy();
 
     test::eq(img.width, 2);
     test::eq(img.height, 2);
