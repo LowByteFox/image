@@ -85,6 +85,7 @@ fn Image? load(Allocator alloc, InStream stream, bool is_owned = false) @private
 
     image.info = anim.info;
     image.data = anim.png.out;
+    defer catch if (image.data) alloc::free(alloc, image.data);
     anim.png.out = {};
 
     if (anim.is_apng) {
@@ -287,10 +288,10 @@ fn void? parse(PngAnimation *anim, Allocator alloc) @local
             }
             png.idata.append(alloc, png.stream, chunk.len)!;
         case png_type('I', 'E', 'N', 'D'):
-
             if (first) return CORRUPT_PNG~;
             if (chunk.len != 0) return CORRUPT_PNG~;
             if (!png.idata.data) return CORRUPT_PNG~;
+            if (anim.is_apng && !anim.frame0_is_idat) return CORRUPT_PNG~;
 
             decode_frame(png, alloc, png.info.width, png.info.height)!;
             png.idata.destroy(alloc);
@@ -299,13 +300,22 @@ fn void? parse(PngAnimation *anim, Allocator alloc) @local
             return;
         case png_type('a', 'c', 'T', 'L'):
             if (chunk.len != 8) return CORRUPT_PNG~;
+            if (first || seen_idat || anim.is_apng) return CORRUPT_PNG~;
             anim.num_frames = io::read_be_uint(png.stream)!;
+            if (anim.num_frames == 0) return CORRUPT_PNG~;
             anim.num_plays = io::read_be_uint(png.stream)!;
             anim.is_apng = true;
         case png_type('f', 'c', 'T', 'L'):
-            FrameControl f = parse_fctl(png.stream, chunk.len, &anim.expected_seq)!;
+            if (first || !anim.is_apng) return CORRUPT_PNG~;
+
+            FrameControl f = parse_fctl(png.stream, chunk.len, &anim.expected_seq,
+                png.info.width, png.info.height)!;
 
             if (!seen_idat) {
+                if (anim.frame0_is_idat) return CORRUPT_PNG~;
+                if (f.x != 0 || f.y != 0) return CORRUPT_PNG~;
+                if (f.w != (uint) png.info.width || f.h != (uint) png.info.height) return CORRUPT_PNG~;
+
                 anim.frame0_is_idat = true;
                 anim.start_fctl = f;
             } else {
@@ -318,6 +328,7 @@ fn void? parse(PngAnimation *anim, Allocator alloc) @local
                 png.idata.destroy(alloc);
                 return;
             }
+        case png_type('f', 'd', 'A', 'T'): return CORRUPT_PNG~;
         default:
             if (first) return CORRUPT_PNG~;
             if ((chunk.type & (1u << 29)) == 0) return UNKNOWN_PNG_CHUNK~;

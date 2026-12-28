@@ -517,3 +517,467 @@ fn void bad_dispose_op_rejected() @test
     char[] data = $embed("data/apng_bad_dispose_op_3.png");
     test::@error(png::decode(mem, data), png::CORRUPT_PNG);
 }
+
+// =========================================================================
+// Blend ops: OVER (RGBA8, GRAY_ALPHA8, RGBA16, RGB8) vs SOURCE
+// =========================================================================
+
+fn void blend_over_rgba8_all_cases() @test
+{
+    char[] data = $embed("data/apng_blend_over_rgba8.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    test::@check(img.anim != null);
+
+    // Frame 0 (SOURCE)
+    (void) img.anim.next()!!;
+
+    // Frame 1 (OVER)
+    NextFrame f1 = img.anim.next()!!;
+    // px0: (255,0,0,128) over (0,0,255,255) -> (128, 0, 127, 255)
+    test::eq(f1.frame.rgba8[0][0], (char) 128);
+    test::eq(f1.frame.rgba8[0][1], (char) 0);
+    test::eq(f1.frame.rgba8[0][2], (char) 127);
+    test::eq(f1.frame.rgba8[0][3], (char) 255);
+    // px1: (200,0,0,128) over (0,100,0,128) -> (134, 33, 0, 192)
+    test::eq(f1.frame.rgba8[1][0], (char) 134);
+    test::eq(f1.frame.rgba8[1][1], (char) 33);
+    test::eq(f1.frame.rgba8[1][2], (char) 0);
+    test::eq(f1.frame.rgba8[1][3], (char) 192);
+    // px2: (10,20,30,128) over (0,0,0,0) -> (10, 20, 30, 128)
+    test::eq(f1.frame.rgba8[2][0], (char) 10);
+    test::eq(f1.frame.rgba8[2][1], (char) 20);
+    test::eq(f1.frame.rgba8[2][2], (char) 30);
+    test::eq(f1.frame.rgba8[2][3], (char) 128);
+    // px3: (99,88,77,0) over (50,60,70,255) -> (50, 60, 70, 255)
+    test::eq(f1.frame.rgba8[3][0], (char) 50);
+    test::eq(f1.frame.rgba8[3][1], (char) 60);
+    test::eq(f1.frame.rgba8[3][2], (char) 70);
+    test::eq(f1.frame.rgba8[3][3], (char) 255);
+
+    // Frame 2 (OVER): opaque (11,22,33,255) at x=1 replaces semi-transparent px1
+    NextFrame f2 = img.anim.next()!!;
+    test::eq(f2.frame.rgba8[1][0], (char) 11);
+    test::eq(f2.frame.rgba8[1][1], (char) 22);
+    test::eq(f2.frame.rgba8[1][2], (char) 33);
+    test::eq(f2.frame.rgba8[1][3], (char) 255);
+
+    test::@error(img.anim.next(), image::NO_MORE_FRAMES);
+}
+
+fn void blend_over_gray_alpha8() @test
+{
+    char[] data = $embed("data/apng_blend_over_gray_alpha8.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    test::eq(img.channel, image::Channel.GRAY_ALPHA);
+    (void) img.anim.next()!!;
+
+    NextFrame f1 = img.anim.next()!!;
+    // px0: (255,128) over (0,255) -> (128, 255)
+    test::eq(f1.frame.gray_alpha8[0][0], (char) 128);
+    test::eq(f1.frame.gray_alpha8[0][1], (char) 255);
+    // px1: (200,128) over (100,128) -> (167, 192)
+    test::eq(f1.frame.gray_alpha8[1][0], (char) 167);
+    test::eq(f1.frame.gray_alpha8[1][1], (char) 192);
+}
+
+fn void blend_over_rgba16() @test
+{
+    char[] data = $embed("data/apng_blend_over_rgba16.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    test::eq(img.channel, image::Channel.RGBA);
+    test::eq(img.depth, image::Depth.U16);
+    (void) img.anim.next()!!;
+
+    NextFrame f1 = img.anim.next()!!;
+    // px0: (65535,0,0,32768) over (0,0,65535,65535) -> (32768, 0, 32767, 65535)
+    test::eq(f1.frame.rgba16[0][0], (ushort) 32768);
+    test::eq(f1.frame.rgba16[0][1], (ushort) 0);
+    test::eq(f1.frame.rgba16[0][2], (ushort) 32767);
+    test::eq(f1.frame.rgba16[0][3], (ushort) 65535);
+    // px1: da==0 -> copied verbatim
+    test::eq(f1.frame.rgba16[1][0], (ushort) 0x1234);
+    test::eq(f1.frame.rgba16[1][1], (ushort) 0x5678);
+    test::eq(f1.frame.rgba16[1][2], (ushort) 0x9ABC);
+    test::eq(f1.frame.rgba16[1][3], (ushort) 0x8000);
+}
+
+fn void blend_over_opaque_rgb8_overwrites() @test
+{
+    char[] data = $embed("data/apng_blend_over_opaque_rgb8.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    (void) img.anim.next()!!;
+    NextFrame f1 = img.anim.next()!!;
+    test::eq(f1.frame.rgb8[0][0], (char) 0);
+    test::eq(f1.frame.rgb8[0][1], (char) 0);
+    test::eq(f1.frame.rgb8[0][2], (char) 255);
+}
+
+fn void blend_source_with_zero_alpha_replaces_dst() @test
+{
+    char[] data = $embed("data/apng_blend_source_replaces_alpha.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    (void) img.anim.next()!!;
+    NextFrame f1 = img.anim.next()!!;
+    test::eq(f1.frame.rgba8[0][0], (char) 10);
+    test::eq(f1.frame.rgba8[0][1], (char) 20);
+    test::eq(f1.frame.rgba8[0][2], (char) 30);
+    test::eq(f1.frame.rgba8[0][3], (char) 0);
+}
+
+// =========================================================================
+// Strict APNG validation (bounds, ordering, frame counts, misplaced chunks)
+// =========================================================================
+
+fn void bad_blend_op_rejected() @test
+{
+    char[] data = $embed("data/apng_err_bad_blend_op_2.png");
+    test::@error(png::decode(mem, data), png::CORRUPT_PNG);
+}
+
+fn void fctl_zero_width_rejected() @test
+{
+    char[] data = $embed("data/apng_err_fctl_zero_w.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    // Error occurs when frame 0 looks ahead to frame 1's fcTL
+    test::@error(img.anim.next(), image::INVALID_DIMENSIONS);
+}
+
+fn void fctl_out_of_bounds_rect_rejected() @test
+{
+    char[] data = $embed("data/apng_err_fctl_oob_rect.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    test::@error(img.anim.next(), png::CORRUPT_PNG);
+}
+
+fn void fctl_overflow_rect_rejected() @test
+{
+    char[] data = $embed("data/apng_err_fctl_overflow_rect.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    test::@error(img.anim.next(), png::CORRUPT_PNG);
+}
+
+fn void fctl_before_idat_subrect_rejected() @test
+{
+    char[] data = $embed("data/apng_err_fctl_before_idat_subrect.png");
+    test::@error(png::decode(mem, data), png::CORRUPT_PNG);
+}
+
+fn void actl_zero_frames_rejected() @test
+{
+    char[] data = $embed("data/apng_err_actl_zero_frames.png");
+    Image? res = png::decode(mem, data);
+    if (try img = res)
+    {
+        img.destroy();
+        test::@check(false, "expected CORRUPT_PNG for acTL with num_frames=0, but decode succeeded");
+        return;
+    }
+    test::@error(res, png::CORRUPT_PNG);
+}
+
+fn void actl_after_idat_rejected() @test
+{
+    char[] data = $embed("data/apng_err_actl_after_idat.png");
+    test::@error(png::decode(mem, data), png::CORRUPT_PNG);
+}
+
+fn void fctl_without_actl_rejected() @test
+{
+    char[] data = $embed("data/apng_err_fctl_without_actl.png");
+    test::@error(png::decode(mem, data), png::CORRUPT_PNG);
+}
+
+fn void fdat_before_idat_rejected() @test
+{
+    char[] data = $embed("data/apng_err_fdat_before_idat.png");
+    test::@error(png::decode(mem, data), png::CORRUPT_PNG);
+}
+
+fn void nonconsecutive_fdat_rejected() @test
+{
+    char[] data = $embed("data/apng_err_nonconsecutive_fdat.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    (void) img.anim.next()!!;
+    test::@error(img.anim.next(), png::CORRUPT_PNG);
+}
+
+fn void empty_frame_without_fdat_rejected() @test
+{
+    char[] data = $embed("data/apng_err_empty_frame.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    (void) img.anim.next()!!;
+    test::@error(img.anim.next(), image::INVALID_FRAME);
+}
+
+fn void too_few_frames_before_iend_rejected() @test
+{
+    char[] data = $embed("data/apng_err_too_few_frames_iend.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    (void) img.anim.next()!!;
+    test::@error(img.anim.next(), png::CORRUPT_PNG);
+}
+
+fn void too_many_frames_extra_fctl_rejected() @test
+{
+    char[] data = $embed("data/apng_err_too_many_frames_fctl.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    (void) img.anim.next()!!;
+    test::@error(img.anim.next(), png::CORRUPT_PNG);
+}
+
+fn void duplicate_actl_during_playback_rejected() @test
+{
+    char[] data = $embed("data/apng_err_duplicate_actl_in_next.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    (void) img.anim.next()!!;
+    test::@error(img.anim.next(), png::CORRUPT_PNG);
+}
+
+// =========================================================================
+// Extra edge cases & combined interactions
+// =========================================================================
+
+fn void case_b_frame0_subrect_leaves_rest_of_canvas_transparent() @test
+{
+    char[] data = $embed("data/apng_case_b_frame0_subrect.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    // Fallback IDAT is solid White
+    test::eq(img.data[0], (char) 255);
+    test::eq(img.data[3], (char) 255);
+
+    // Frame 0 is 1x1 Red at (1,1); rest of 3x3 canvas MUST be transparent black (0,0,0,0), not White
+    NextFrame f0 = img.anim.next()!!;
+    for (int y = 0; y < 3; y++)
+    {
+        for (int x = 0; x < 3; x++)
+        {
+            char[<4>] px = f0.frame.rgba8[y * 3 + x];
+            if (x == 1 && y == 1) {
+                test::eq(px[0], (char) 255); test::eq(px[1], (char) 0);
+                test::eq(px[2], (char) 0);   test::eq(px[3], (char) 255);
+            } else {
+                test::eq(px[0], (char) 0); test::eq(px[1], (char) 0);
+                test::eq(px[2], (char) 0); test::eq(px[3], (char) 0);
+            }
+        }
+    }
+    test::@error(img.anim.next(), image::NO_MORE_FRAMES);
+}
+
+fn void dispose_previous_combined_with_blend_over() @test
+{
+    char[] data = $embed("data/apng_dispose_previous_with_blend_over.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    // Frame 0: opaque Blue (0, 0, 255, 255)
+    (void) img.anim.next()!!;
+
+    // Frame 1 (PREVIOUS + OVER): semi Red over Blue -> (128, 0, 127, 255)
+    NextFrame f1 = img.anim.next()!!;
+    test::eq(f1.frame.rgba8[0][0], (char) 128);
+    test::eq(f1.frame.rgba8[0][1], (char) 0);
+    test::eq(f1.frame.rgba8[0][2], (char) 127);
+    test::eq(f1.frame.rgba8[0][3], (char) 255);
+
+    // Frame 2 (NONE + OVER): restores Blue first, then blends semi Green over Blue -> (0, 128, 127, 255)
+    NextFrame f2 = img.anim.next()!!;
+    test::eq(f2.frame.rgba8[0][0], (char) 0);
+    test::eq(f2.frame.rgba8[0][1], (char) 128);
+    test::eq(f2.frame.rgba8[0][2], (char) 127);
+    test::eq(f2.frame.rgba8[0][3], (char) 255);
+}
+
+fn void rgb8_trns_keyed_alpha_with_blend_over() @test
+{
+    char[] data = $embed("data/apng_rgb8_trns_blend_over.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    test::eq(img.channel, image::Channel.RGBA);
+    (void) img.anim.next()!!;
+
+    // Frame 1 (OVER): px0=Green(key -> a=0 -> keeps Blue), px1=Red(a=255 -> overwrites with Red)
+    NextFrame f1 = img.anim.next()!!;
+    test::eq(f1.frame.rgba8[0][0], (char) 0);
+    test::eq(f1.frame.rgba8[0][1], (char) 0);
+    test::eq(f1.frame.rgba8[0][2], (char) 255);
+    test::eq(f1.frame.rgba8[0][3], (char) 255);
+
+    test::eq(f1.frame.rgba8[1][0], (char) 255);
+    test::eq(f1.frame.rgba8[1][1], (char) 0);
+    test::eq(f1.frame.rgba8[1][2], (char) 0);
+    test::eq(f1.frame.rgba8[1][3], (char) 255);
+}
+
+fn void fctl_before_plte_and_trns_accepted() @test
+{
+    char[] data = $embed("data/apng_fctl_before_plte_trns.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    test::eq(img.channel, image::Channel.RGBA);
+    NextFrame f0 = img.anim.next()!!;
+    test::eq(f0.frame.rgba8[0][0], (char) 255); test::eq(f0.frame.rgba8[0][3], (char) 0x40);
+    test::eq(f0.frame.rgba8[1][1], (char) 255); test::eq(f0.frame.rgba8[1][3], (char) 0x80);
+
+    NextFrame f1 = img.anim.next()!!;
+    test::eq(f1.frame.rgba8[0][2], (char) 255); test::eq(f1.frame.rgba8[0][3], (char) 0xFF);
+    test::eq(f1.frame.rgba8[1][0], (char) 255); test::eq(f1.frame.rgba8[1][3], (char) 0x40);
+}
+
+fn void gray4_odd_width_subrect_frame() @test
+{
+    char[] data = $embed("data/apng_gray4_odd_subrect.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    test::eq(img.channel, image::Channel.GRAY);
+    (void) img.anim.next()!!;
+
+    // Frame 1 overwrites x=1..3 with [0xFF, 0xEE, 0xDD]; x=0 stays 0x00, x=4 stays 0x44
+    NextFrame f1 = img.anim.next()!!;
+    char[5] expected_row = { 0x00, 0xFF, 0xEE, 0xDD, 0x44 };
+    for (int y = 0; y < 2; y++)
+    {
+        for (int x = 0; x < 5; x++)
+        {
+            test::eq(f1.frame.gray8[y * 5 + x], expected_row[x]);
+        }
+    }
+}
+
+fn void blend_over_gray_alpha16() @test
+{
+    char[] data = $embed("data/apng_blend_over_gray_alpha16.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    test::eq(img.channel, image::Channel.GRAY_ALPHA);
+    test::eq(img.depth, image::Depth.U16);
+    (void) img.anim.next()!!;
+
+    NextFrame f1 = img.anim.next()!!;
+    ushort *px = (ushort*) f1.frame.raw.ptr;
+    // px0: (65535, 32768) over (0, 65535) -> (32768, 65535)
+    test::eq(px[0], (ushort) 32768);
+    test::eq(px[1], (ushort) 65535);
+    // px1: da==0 -> (0x4321, 0x8000)
+    test::eq(px[2], (ushort) 0x4321);
+    test::eq(px[3], (ushort) 0x8000);
+}
+
+fn void destroy_without_calling_next_and_double_destroy_safe() @test
+{
+    char[] data = $embed("data/apng_case_a_2frames_rgba.png");
+    Image img = png::decode(mem, data)!!;
+    img.destroy();
+    img.destroy();
+
+    Image disk_img = png::read(mem, "test/png/data/apng_case_a_2frames_rgba.png")!!;
+    disk_img.destroy();
+    disk_img.destroy();
+}
+
+fn void reset_recovers_after_mid_stream_error() @test
+{
+    char[] data = $embed("data/apng_bad_fdat_crc.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    NextFrame f0 = img.anim.next()!!;
+    test::eq(f0.frame.rgba8[0][0], (char) 255);
+    test::@error(img.anim.next(), image::CHECKSUM_FAILED);
+    // Calling next() again without reset must fail cleanly
+    test::@error(img.anim.next(), image::INVALID_FRAME);
+
+    // Calling reset() recovers and replays frame 0 cleanly
+    img.anim.reset()!!;
+    NextFrame replay = img.anim.next()!!;
+    test::eq(replay.frame.rgba8[0][0], (char) 255);
+}
+
+fn void duplicate_actl_before_idat_rejected() @test
+{
+    char[] data = $embed("data/apng_err_duplicate_actl_before_idat.png");
+    test::@error(png::decode(mem, data), png::CORRUPT_PNG);
+}
+
+fn void duplicate_fctl_before_idat_rejected() @test
+{
+    char[] data = $embed("data/apng_err_duplicate_fctl_before_idat.png");
+    test::@error(png::decode(mem, data), png::CORRUPT_PNG);
+}
+
+fn void actl_without_any_fctl_before_iend_rejected() @test
+{
+    char[] data = $embed("data/apng_err_actl_no_fctl_before_iend.png");
+    test::@error(png::decode(mem, data), png::CORRUPT_PNG);
+}
+
+fn void fdat_in_idat_frame0_rejected() @test
+{
+    char[] data = $embed("data/apng_err_fdat_in_idat_frame0.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    test::@error(img.anim.next(), png::CORRUPT_PNG);
+}
+
+fn void idat_in_fdat_frame1_rejected() @test
+{
+    char[] data = $embed("data/apng_err_idat_in_fdat_frame1.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    (void) img.anim.next()!!;
+    test::@error(img.anim.next(), png::CORRUPT_PNG);
+}
+
+fn void stray_trns_during_playback_rejected() @test
+{
+    char[] data = $embed("data/apng_err_trns_in_next.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    (void) img.anim.next()!!;
+    test::@error(img.anim.next(), png::CORRUPT_PNG);
+}
+
+fn void nonzero_iend_length_during_playback_rejected() @test
+{
+    char[] data = $embed("data/apng_err_nonzero_iend_in_next.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    (void) img.anim.next()!!;
+    test::@error(img.anim.next(), png::CORRUPT_PNG);
+}
