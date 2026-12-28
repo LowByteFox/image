@@ -4,6 +4,12 @@ module std::gfx::image::png @private;
 import std::gfx::image @public;
 import std::io, std::time;
 
+constset DisposeOp : char {
+    NONE = 0,
+    BACKGROUND = 1,
+    PREVIOUS = 2
+}
+
 struct PngAnimation (Animation) @private {
     Allocator alloc;
     Info info;
@@ -14,25 +20,27 @@ struct PngAnimation (Animation) @private {
 
     /* state */
     sz start_cursor, idat_start;
-    FrameControl start_fctl, pending_fctl;
+    FrameControl start_fctl, pending_fctl, prev_fctl;
 
     bitstruct : char {
         bool is_apng;
         bool has_pending_fctl;
         bool frame0_is_idat;
+        bool has_prev;
 
         bool is_owned_stream;
     }
 
     uint num_frames, num_plays;
     uint frame_idx, expected_seq;
-    char[] canvas;
+    char[] canvas, prev_backup;
 }
 
 struct FrameControl @private {
     uint w, h, x, y;
     ushort delay_num, delay_den;
-    char dispose_op, blend_op;
+    DisposeOp dispose_op;
+    char blend_op;
 }
 
 fn FrameControl? parse_fctl(InStream stream, uint len, uint *expected_seq)
@@ -50,8 +58,11 @@ fn FrameControl? parse_fctl(InStream stream, uint len, uint *expected_seq)
     f.y = io::read_be_uint(stream)!;
     f.delay_num = io::read_be_ushort(stream)!;
     f.delay_den = io::read_be_ushort(stream)!;
-    f.dispose_op = stream.read_byte()!;
+    f.dispose_op = (DisposeOp) stream.read_byte()!;
     f.blend_op = stream.read_byte()!;
+
+    if ((char) f.dispose_op > 2) return CORRUPT_PNG~;
+
     return f;
 }
 
@@ -112,20 +123,70 @@ fn NextFrame? PngAnimation.next(&self) @dynamic
     }
 
     decode_frame(png, self.alloc, (int) cur.w, (int) cur.h)!;
+    defer catch {
+        if (png.out) 
+        {
+            alloc::free(self.alloc, png.out);
+            png.out = {};
+        }
+    }
+
+
 	sz bpp = (sz) self.info.channel.pixel_sz * self.info.depth.bytes;
 	sz dst_stride = (sz) self.info.width * bpp;
 	sz src_stride = (sz) cur.w * bpp;
+
+    if (self.has_prev)
+    {
+        switch (self.prev_fctl.dispose_op){ 
+        case NONE:
+            break;
+        case BACKGROUND:
+            for (uint row = 0; row < self.prev_fctl.h; row++) {
+                sz off = ((sz) self.prev_fctl.y + row) * dst_stride + (sz) self.prev_fctl.x * bpp;
+                mem::clear(self.canvas.ptr + off, (sz) self.prev_fctl.w * bpp);
+            }
+        case PREVIOUS:
+            for (uint row = 0; row < self.prev_fctl.h; row++) {
+                sz off = ((sz) self.prev_fctl.y + row) * dst_stride + (sz) self.prev_fctl.x * bpp;
+                mem::copy(self.canvas.ptr + off, self.prev_backup.ptr + off, (sz) self.prev_fctl.w * bpp);
+            }
+        }
+    }
+
+    /* Per APNG spec: DISPOSE_OP_PREVIOUS on frame 0 acts as DISPOSE_OP_BACKGROUND */
+    if (self.frame_idx == 0 && cur.dispose_op == PREVIOUS) {
+        cur.dispose_op = BACKGROUND;
+    }
+
+    if (cur.dispose_op == PREVIOUS) {
+        if (!self.prev_backup)
+        {
+            self.prev_backup = alloc::new_array_try(self.alloc, char, self.canvas.len)!;
+        }
+
+        for (uint row = 0; row < cur.h; row++) {
+            sz off = ((sz) cur.y + row) * dst_stride + (sz) cur.x * bpp;
+            mem::copy(self.prev_backup.ptr + off, self.canvas.ptr + off, (sz) cur.w * bpp);
+        }
+    }
+
 	for (uint row = 0; row < cur.h; row++) {
 	    sz dst_off = ((sz) cur.y + row) * dst_stride + (sz) cur.x * bpp;
 	    mem::copy(self.canvas.ptr + dst_off, self.png.out.ptr + row * src_stride, src_stride);
 	}
+    
     alloc::free(self.alloc, self.png.out);
 	self.png.out = {};
 
 	ulong den = cur.delay_den ? cur.delay_den : 100;
 	Duration show_for = time::us((long) cur.delay_num * 1_000_000 / (long) den);
 
+    self.prev_fctl = cur;
+    self.has_prev = true;
+
     self.frame_idx++;
+
     return {
         .frame = { .raw = self.canvas }, .show_for = show_for
     };
@@ -138,6 +199,7 @@ fn void? PngAnimation.reset(&self) @dynamic
     self.has_pending_fctl = true;
     self.expected_seq = 1;
     self.frame_idx = 0;
+    self.has_prev = false;
     mem::clear(self.canvas.ptr, self.canvas.len);
 }
 
@@ -153,6 +215,8 @@ fn void PngAnimation.destroy(&self) @dynamic
 
         alloc::free(self.alloc, self.stream);
     }
+
+    if (self.prev_backup) alloc::free(self.alloc, self.prev_backup);
 
     self.png.idata.destroy(self.alloc);
     alloc::free(self.alloc, self.canvas);

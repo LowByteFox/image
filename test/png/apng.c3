@@ -354,3 +354,166 @@ fn void bad_fdat_crc_returns_checksum_failed() @test
     (void) img.anim.next()!!;
     test::@error(img.anim.next(), image::CHECKSUM_FAILED);
 }
+
+// =========================================================================
+// Dispose ops: BACKGROUND, PREVIOUS, consecutive PREVIOUS, frame-0 PREVIOUS
+// =========================================================================
+
+fn void dispose_background_clears_previous_rect_to_zero() @test
+{
+    char[] data = $embed("data/apng_dispose_background_3frames.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    test::@check(img.anim != null);
+
+    for (int pass = 0; pass < 2; pass++)
+    {
+        if (pass > 0) img.anim.reset()!!;
+
+        // Frame 0: 3x3 solid Red
+        NextFrame f0 = img.anim.next()!!;
+        for (int i = 0; i < 9; i++)
+        {
+            test::eq(f0.frame.rgba8[i][0], (char) 255);
+            test::eq(f0.frame.rgba8[i][1], (char) 0);
+            test::eq(f0.frame.rgba8[i][2], (char) 0);
+            test::eq(f0.frame.rgba8[i][3], (char) 255);
+        }
+
+        // Frame 1 (DISPOSE_BACKGROUND): 1x2 Green at (1,0)..(1,1)
+        NextFrame f1 = img.anim.next()!!;
+        test::eq(f1.frame.rgba8[1][1], (char) 255);
+        test::eq(f1.frame.rgba8[4][1], (char) 255);
+        test::eq(f1.frame.rgba8[0][0], (char) 255);
+
+        // Frame 2: (1,0) and (1,1) cleared to transparent black; (2,2)=Blue; rest=Red
+        NextFrame f2 = img.anim.next()!!;
+        for (int y = 0; y < 3; y++)
+        {
+            for (int x = 0; x < 3; x++)
+            {
+                char[<4>] px = f2.frame.rgba8[y * 3 + x];
+                if (x == 1 && (y == 0 || y == 1)) {
+                    test::eq(px[0], (char) 0); test::eq(px[1], (char) 0);
+                    test::eq(px[2], (char) 0); test::eq(px[3], (char) 0);
+                } else if (x == 2 && y == 2) {
+                    test::eq(px[0], (char) 0); test::eq(px[1], (char) 0);
+                    test::eq(px[2], (char) 255); test::eq(px[3], (char) 255);
+                } else {
+                    test::eq(px[0], (char) 255); test::eq(px[1], (char) 0);
+                    test::eq(px[2], (char) 0); test::eq(px[3], (char) 255);
+                }
+            }
+        }
+
+        test::@error(img.anim.next(), image::NO_MORE_FRAMES);
+    }
+}
+
+fn void dispose_previous_restores_canvas_before_frame() @test
+{
+    char[] data = $embed("data/apng_dispose_previous_3frames.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    test::@check(img.anim != null);
+
+    for (int pass = 0; pass < 2; pass++)
+    {
+        if (pass > 0) img.anim.reset()!!;
+
+        // Frame 0: 3x3 solid Red
+        (void) img.anim.next()!!;
+
+        // Frame 1 (DISPOSE_PREVIOUS): 2x2 Green at (0,0)
+        NextFrame f1 = img.anim.next()!!;
+        test::eq(f1.frame.rgba8[0][1], (char) 255);
+        test::eq(f1.frame.rgba8[4][1], (char) 255);
+        test::eq(f1.frame.rgba8[8][0], (char) 255);
+
+        // Frame 2: (0,0)..(1,1) restored to Red, (2,2)=Blue
+        NextFrame f2 = img.anim.next()!!;
+        for (int y = 0; y < 3; y++)
+        {
+            for (int x = 0; x < 3; x++)
+            {
+                char[<4>] px = f2.frame.rgba8[y * 3 + x];
+                if (x == 2 && y == 2) {
+                    test::eq(px[0], (char) 0); test::eq(px[1], (char) 0);
+                    test::eq(px[2], (char) 255); test::eq(px[3], (char) 255);
+                } else {
+                    test::eq(px[0], (char) 255); test::eq(px[1], (char) 0);
+                    test::eq(px[2], (char) 0); test::eq(px[3], (char) 255);
+                }
+            }
+        }
+
+        test::@error(img.anim.next(), image::NO_MORE_FRAMES);
+    }
+}
+
+fn void dispose_previous_consecutive_frames() @test
+{
+    char[] data = $embed("data/apng_dispose_previous_consecutive.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    test::@check(img.anim != null);
+
+    // Frame 0: [Red, Red, Red]
+    (void) img.anim.next()!!;
+
+    // Frame 1 (PREVIOUS): [Green, Red, Red]
+    NextFrame f1 = img.anim.next()!!;
+    test::eq(f1.frame.rgba8[0][1], (char) 255);
+    test::eq(f1.frame.rgba8[1][0], (char) 255);
+    test::eq(f1.frame.rgba8[2][0], (char) 255);
+
+    // Frame 2 (PREVIOUS): [Red, Blue, Red]
+    NextFrame f2 = img.anim.next()!!;
+    test::eq(f2.frame.rgba8[0][0], (char) 255); test::eq(f2.frame.rgba8[0][1], (char) 0);
+    test::eq(f2.frame.rgba8[1][2], (char) 255); test::eq(f2.frame.rgba8[1][0], (char) 0);
+    test::eq(f2.frame.rgba8[2][0], (char) 255);
+
+    // Frame 3 (NONE): [Red, Red, Yellow]
+    NextFrame f3 = img.anim.next()!!;
+    test::eq(f3.frame.rgba8[0][0], (char) 255); test::eq(f3.frame.rgba8[0][1], (char) 0);
+    test::eq(f3.frame.rgba8[1][0], (char) 255); test::eq(f3.frame.rgba8[1][2], (char) 0);
+    test::eq(f3.frame.rgba8[2][0], (char) 255); test::eq(f3.frame.rgba8[2][1], (char) 255);
+    test::eq(f3.frame.rgba8[2][2], (char) 0);
+
+    test::@error(img.anim.next(), image::NO_MORE_FRAMES);
+}
+
+fn void dispose_previous_on_frame0_acts_as_background() @test
+{
+    char[] data = $embed("data/apng_dispose_frame0_previous_as_background.png");
+    Image img = png::decode(mem, data)!!;
+    defer img.destroy();
+
+    test::@check(img.anim != null);
+
+    // Frame 0 (PREVIOUS): [Red, Red]
+    NextFrame f0 = img.anim.next()!!;
+    test::eq(f0.frame.rgba8[0][0], (char) 255);
+    test::eq(f0.frame.rgba8[1][0], (char) 255);
+
+    // Frame 1: Frame 0 cleared to transparent black, then (1,0)=Green -> [(0,0,0,0), Green]
+    NextFrame f1 = img.anim.next()!!;
+    test::eq(f1.frame.rgba8[0][0], (char) 0);
+    test::eq(f1.frame.rgba8[0][1], (char) 0);
+    test::eq(f1.frame.rgba8[0][2], (char) 0);
+    test::eq(f1.frame.rgba8[0][3], (char) 0);
+
+    test::eq(f1.frame.rgba8[1][0], (char) 0);
+    test::eq(f1.frame.rgba8[1][1], (char) 255);
+    test::eq(f1.frame.rgba8[1][2], (char) 0);
+    test::eq(f1.frame.rgba8[1][3], (char) 255);
+}
+
+fn void bad_dispose_op_rejected() @test
+{
+    char[] data = $embed("data/apng_bad_dispose_op_3.png");
+    test::@error(png::decode(mem, data), png::CORRUPT_PNG);
+}
