@@ -9,7 +9,7 @@ fn void assert_rejected_after_header(char[] data, String label) @local
     Image? res = png::decode(mem, data);
     if (try img = res)
     {
-        alloc::free(mem, img.raw);
+        alloc::free(mem, img.data);
         test::@check(false, "expected decode error for %s, but succeeded (%dx%d, channel=%s)",
             label, img.width, img.height, img.channel);
         return;
@@ -26,7 +26,7 @@ fn void assert_invalid_or_large_dims(char[] data, String label) @local
     Image? res = png::decode(mem, data);
     if (try img = res)
     {
-        alloc::free(mem, img.raw);
+        alloc::free(mem, img.data);
         test::@check(false, "expected dimension error for %s, but succeeded (%dx%d)",
             label, img.width, img.height);
         return;
@@ -47,19 +47,20 @@ fn void bug1_valid_signature_decodes_1x1_rgb() @test
 {
     char[] data = $embed("data/bug1_valid_1x1_rgb.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.type, image::Type.PNG);
     test::eq(img.channel, image::Channel.RGB);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
-    test::eq(img.is_16_bit, false);
+    test::eq(img.depth, image::Depth.U8);
     test::eq(img.is_hdr, false);
     test::eq(img.is_iphone_png, false);
-    test::eq(img.raw.len, 3);
-    test::eq(img.raw[0], (char) 0x11);
-    test::eq(img.raw[1], (char) 0x22);
-    test::eq(img.raw[2], (char) 0x33);
+    test::@check(img.anim == null);
+    test::eq(img.data.len, 3);
+    test::eq(img.data[0], (char) 0x11);
+    test::eq(img.data[1], (char) 0x22);
+    test::eq(img.data[2], (char) 0x33);
 }
 
 fn void bug1_test_png_accepts_valid_signature_and_restores_cursor() @test
@@ -89,15 +90,15 @@ fn void bug2_iend_trailing_bytes_ignored() @test
 {
     char[] data = $embed("data/bug2_valid_1x1_rgb_trailing.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 1);
     test::eq(img.height, 1);
     test::eq(img.channel, image::Channel.RGB);
-    test::eq(img.raw.len, 3);
-    test::eq(img.raw[0], (char) 0x11);
-    test::eq(img.raw[1], (char) 0x22);
-    test::eq(img.raw[2], (char) 0x33);
+    test::eq(img.data.len, 3);
+    test::eq(img.data[0], (char) 0x11);
+    test::eq(img.data[1], (char) 0x22);
+    test::eq(img.data[2], (char) 0x33);
 }
 
 fn void bug2_iend_nonzero_length_rejected() @test
@@ -116,12 +117,12 @@ fn void bug3_scanline_filters_none_sub_up_paeth_4x4_rgb() @test
 {
     char[] data = $embed("data/bug3_filters_4x4_rgb.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 4);
     test::eq(img.height, 4);
     test::eq(img.channel, image::Channel.RGB);
-    test::eq(img.raw.len, 48);
+    test::eq(img.data.len, 48);
 
     char[48] expected = {
         0x10, 0x20, 0x30,  0x40, 0x50, 0x60,  0x70, 0x80, 0x90,  0xA0, 0xB0, 0xC0,
@@ -131,7 +132,7 @@ fn void bug3_scanline_filters_none_sub_up_paeth_4x4_rgb() @test
     };
     for (sz i = 0; i < expected.len; i++)
     {
-        test::eq(img.raw[i], expected[i]);
+        test::eq(img.data[i], expected[i]);
     }
 }
 
@@ -139,16 +140,16 @@ fn void bug3_tall_narrow_1x4_gray_no_oob_panic() @test
 {
     char[] data = $embed("data/bug3_tall_narrow_1x4_gray.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 1);
     test::eq(img.height, 4);
     test::eq(img.channel, image::Channel.GRAY);
-    test::eq(img.raw.len, 4);
-    test::eq(img.raw[0], (char) 0x10);
-    test::eq(img.raw[1], (char) 0x40);
-    test::eq(img.raw[2], (char) 0x80);
-    test::eq(img.raw[3], (char) 0xF0);
+    test::eq(img.data.len, 4);
+    test::eq(img.data[0], (char) 0x10);
+    test::eq(img.data[1], (char) 0x40);
+    test::eq(img.data[2], (char) 0x80);
+    test::eq(img.data[3], (char) 0xF0);
 }
 
 // =========================================================================
@@ -161,54 +162,54 @@ fn void bug4_avg_filter_sum_ge_256_no_char_overflow() @test
 {
     char[] data = $embed("data/bug4_avg_filter_overflow_2x2_gray.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 2);
     test::eq(img.height, 2);
     test::eq(img.channel, image::Channel.GRAY);
-    test::eq(img.raw.len, 4);
-    test::eq(img.raw[0], (char) 200);
-    test::eq(img.raw[1], (char) 220);
-    test::eq(img.raw[2], (char) 200);
-    test::eq(img.raw[3], (char) 210);
+    test::eq(img.data.len, 4);
+    test::eq(img.data[0], (char) 200);
+    test::eq(img.data[1], (char) 220);
+    test::eq(img.data[2], (char) 200);
+    test::eq(img.data[3], (char) 210);
 }
 
 // =========================================================================
 // BUG-5 & BUG-15: src/decoders/png.c3:444 evaluates `(cur[0] << 8) | cur[1]`
 // on 8-bit `char` (panicking in SAFE_MODE / zeroing high byte), and never sets
-// `img.is_16_bit = true`.
+// `img.depth = U16`.
 // =========================================================================
 
-fn void bug5_16bit_gray_decodes_and_sets_is_16_bit() @test
+fn void bug5_16bit_gray_decodes_and_sets_depth_u16() @test
 {
     char[] data = $embed("data/bug5_16bit_2x1_gray.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 2);
     test::eq(img.height, 1);
     test::eq(img.channel, image::Channel.GRAY);
-    test::eq(img.is_16_bit, true);
-    test::eq(img.raw.len, 4);
+    test::eq(img.depth, image::Depth.U16);
+    test::eq(img.data.len, 4);
 
-    ushort *px = (ushort*) img.raw.ptr;
+    ushort *px = (ushort*) img.data.ptr;
     test::eq(px[0], (ushort) 0x1234);
     test::eq(px[1], (ushort) 0xABCD);
 }
 
-fn void bug5_16bit_rgb_decodes_and_sets_is_16_bit() @test
+fn void bug5_16bit_rgb_decodes_and_sets_depth_u16() @test
 {
     char[] data = $embed("data/bug5_16bit_1x1_rgb.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 1);
     test::eq(img.height, 1);
     test::eq(img.channel, image::Channel.RGB);
-    test::eq(img.is_16_bit, true);
-    test::eq(img.raw.len, 6);
+    test::eq(img.depth, image::Depth.U16);
+    test::eq(img.data.len, 6);
 
-    ushort *px = (ushort*) img.raw.ptr;
+    ushort *px = (ushort*) img.data.ptr;
     test::eq(px[0], (ushort) 0x0102);
     test::eq(px[1], (ushort) 0x8090);
     test::eq(px[2], (ushort) 0xFEFF);
@@ -223,20 +224,20 @@ fn void bug6_palette_indices_ge_64_do_not_wrap() @test
 {
     char[] data = $embed("data/bug6_palette_idx_ge64_5x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 5);
     test::eq(img.height, 1);
     test::eq(img.channel, image::Channel.RGB);
-    test::eq(img.raw.len, 15);
+    test::eq(img.data.len, 15);
 
     int[5] indices = { 0, 63, 64, 65, 255 };
     for (int k = 0; k < 5; k++)
     {
         int idx = indices[k];
-        test::eq(img.raw[k * 3 + 0], (char) idx);
-        test::eq(img.raw[k * 3 + 1], (char) ((idx * 3) & 0xFF));
-        test::eq(img.raw[k * 3 + 2], (char) ((255 - idx) & 0xFF));
+        test::eq(img.data[k * 3 + 0], (char) idx);
+        test::eq(img.data[k * 3 + 1], (char) ((idx * 3) & 0xFF));
+        test::eq(img.data[k * 3 + 2], (char) ((255 - idx) & 0xFF));
     }
 }
 
@@ -250,12 +251,12 @@ fn void bug7_multi_idat_over_4096_preserves_data_without_leak() @test
 {
     char[] data = $embed("data/bug7_multi_idat_over_4096.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 64);
     test::eq(img.height, 28);
     test::eq(img.channel, image::Channel.RGB);
-    test::eq(img.raw.len, 64 * 28 * 3);
+    test::eq(img.data.len, 64 * 28 * 3);
 
     // Check pixels spanning chunk 1 (y=0), chunk 2 (y=14), and chunk 3 (y=27)
     int[3] check_rows = { 0, 14, 27 };
@@ -264,9 +265,9 @@ fn void bug7_multi_idat_over_4096_preserves_data_without_leak() @test
         for (int x = 0; x < 64; x++)
         {
             sz off = ((sz) y * 64 + x) * 3;
-            test::eq(img.raw[off + 0], (char) ((x * 3 + y) & 0xFF));
-            test::eq(img.raw[off + 1], (char) ((x + y * 5) & 0xFF));
-            test::eq(img.raw[off + 2], (char) ((x ^ y) & 0xFF));
+            test::eq(img.data[off + 0], (char) ((x * 3 + y) & 0xFF));
+            test::eq(img.data[off + 1], (char) ((x + y * 5) & 0xFF));
+            test::eq(img.data[off + 2], (char) ((x ^ y) & 0xFF));
         }
     }
 }
@@ -281,69 +282,69 @@ fn void bug8_trns_gray8_expands_to_gray_alpha() @test
 {
     char[] data = $embed("data/bug8_trns_gray8_2x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 2);
     test::eq(img.height, 1);
     test::eq(img.channel, image::Channel.GRAY_ALPHA);
-    test::eq(img.raw.len, 4);
-    test::eq(img.raw[0], (char) 0x42);
-    test::eq(img.raw[1], (char) 0x00);
-    test::eq(img.raw[2], (char) 0x99);
-    test::eq(img.raw[3], (char) 0xFF);
+    test::eq(img.data.len, 4);
+    test::eq(img.data[0], (char) 0x42);
+    test::eq(img.data[1], (char) 0x00);
+    test::eq(img.data[2], (char) 0x99);
+    test::eq(img.data[3], (char) 0xFF);
 }
 
 fn void bug8_trns_gray4_scales_by_depth_not_ordinal() @test
 {
     char[] data = $embed("data/bug8_trns_gray4_2x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 2);
     test::eq(img.height, 1);
     test::eq(img.channel, image::Channel.GRAY_ALPHA);
-    test::eq(img.raw.len, 4);
-    test::eq(img.raw[0], (char) 0x55);
-    test::eq(img.raw[1], (char) 0x00);
-    test::eq(img.raw[2], (char) 0xAA);
-    test::eq(img.raw[3], (char) 0xFF);
+    test::eq(img.data.len, 4);
+    test::eq(img.data[0], (char) 0x55);
+    test::eq(img.data[1], (char) 0x00);
+    test::eq(img.data[2], (char) 0xAA);
+    test::eq(img.data[3], (char) 0xFF);
 }
 
 fn void bug8_trns_rgb8_expands_to_rgba_with_opaque_alpha() @test
 {
     char[] data = $embed("data/bug8_trns_rgb8_2x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 2);
     test::eq(img.height, 1);
     test::eq(img.channel, image::Channel.RGBA);
-    test::eq(img.raw.len, 8);
+    test::eq(img.data.len, 8);
     // Pixel 0 matches tRNS key -> alpha 0
-    test::eq(img.raw[0], (char) 0x10);
-    test::eq(img.raw[1], (char) 0x20);
-    test::eq(img.raw[2], (char) 0x30);
-    test::eq(img.raw[3], (char) 0x00);
+    test::eq(img.data[0], (char) 0x10);
+    test::eq(img.data[1], (char) 0x20);
+    test::eq(img.data[2], (char) 0x30);
+    test::eq(img.data[3], (char) 0x00);
     // Pixel 1 does not match -> alpha 255
-    test::eq(img.raw[4], (char) 0x40);
-    test::eq(img.raw[5], (char) 0x50);
-    test::eq(img.raw[6], (char) 0x60);
-    test::eq(img.raw[7], (char) 0xFF);
+    test::eq(img.data[4], (char) 0x40);
+    test::eq(img.data[5], (char) 0x50);
+    test::eq(img.data[6], (char) 0x60);
+    test::eq(img.data[7], (char) 0xFF);
 }
 
 fn void bug8_trns_rgb16_expands_to_rgba16() @test
 {
     char[] data = $embed("data/bug8_trns_rgb16_2x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 2);
     test::eq(img.height, 1);
     test::eq(img.channel, image::Channel.RGBA);
-    test::eq(img.is_16_bit, true);
-    test::eq(img.raw.len, 16);
+    test::eq(img.depth, image::Depth.U16);
+    test::eq(img.data.len, 16);
 
-    ushort *px = (ushort*) img.raw.ptr;
+    ushort *px = (ushort*) img.data.ptr;
     test::eq(px[0], (ushort) 0x1122);
     test::eq(px[1], (ushort) 0x3344);
     test::eq(px[2], (ushort) 0x5566);
@@ -365,12 +366,12 @@ fn void bug9_trns_indexed_applies_alpha_and_defaults_remaining_to_ff() @test
 {
     char[] data = $embed("data/bug9_trns_indexed_4x1.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 4);
     test::eq(img.height, 1);
     test::eq(img.channel, image::Channel.RGBA);
-    test::eq(img.raw.len, 16);
+    test::eq(img.data.len, 16);
 
     char[16] expected = {
         0xFF, 0x00, 0x00, 0x00,
@@ -380,7 +381,7 @@ fn void bug9_trns_indexed_applies_alpha_and_defaults_remaining_to_ff() @test
     };
     for (sz i = 0; i < expected.len; i++)
     {
-        test::eq(img.raw[i], expected[i]);
+        test::eq(img.data[i], expected[i]);
     }
 }
 
@@ -388,22 +389,22 @@ fn void bug9_trns_indexed_100_entries_no_palette_overflow() @test
 {
     char[] data = $embed("data/bug9_trns_indexed_100entries.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 2);
     test::eq(img.height, 1);
     test::eq(img.channel, image::Channel.RGBA);
-    test::eq(img.raw.len, 8);
+    test::eq(img.data.len, 8);
     // Entry 0: rgb=(0, 0, 255), a=10
-    test::eq(img.raw[0], (char) 0);
-    test::eq(img.raw[1], (char) 0);
-    test::eq(img.raw[2], (char) 255);
-    test::eq(img.raw[3], (char) 10);
+    test::eq(img.data[0], (char) 0);
+    test::eq(img.data[1], (char) 0);
+    test::eq(img.data[2], (char) 255);
+    test::eq(img.data[3], (char) 10);
     // Entry 99: rgb=(99, 198, 156), a=109
-    test::eq(img.raw[4], (char) 99);
-    test::eq(img.raw[5], (char) 198);
-    test::eq(img.raw[6], (char) 156);
-    test::eq(img.raw[7], (char) 109);
+    test::eq(img.data[4], (char) 99);
+    test::eq(img.data[5], (char) 198);
+    test::eq(img.data[6], (char) 156);
+    test::eq(img.data[7], (char) 109);
 }
 
 fn void bug9_trns_before_plte_rejected() @test
@@ -421,21 +422,21 @@ fn void bug10_adam7_interlaced_8x8_rgb_all_7_passes() @test
 {
     char[] data = $embed("data/bug10_interlaced_8x8_rgb.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 8);
     test::eq(img.height, 8);
     test::eq(img.channel, image::Channel.RGB);
-    test::eq(img.raw.len, 8 * 8 * 3);
+    test::eq(img.data.len, 8 * 8 * 3);
 
     for (int y = 0; y < 8; y++)
     {
         for (int x = 0; x < 8; x++)
         {
             sz off = ((sz) y * 8 + x) * 3;
-            test::eq(img.raw[off + 0], (char) ((x * 31) & 0xFF));
-            test::eq(img.raw[off + 1], (char) ((y * 31) & 0xFF));
-            test::eq(img.raw[off + 2], (char) (((x + y) * 17) & 0xFF));
+            test::eq(img.data[off + 0], (char) ((x * 31) & 0xFF));
+            test::eq(img.data[off + 1], (char) ((y * 31) & 0xFF));
+            test::eq(img.data[off + 2], (char) (((x + y) * 17) & 0xFF));
         }
     }
 }
@@ -444,21 +445,21 @@ fn void bug10_adam7_interlaced_3x3_rgb_skips_empty_passes() @test
 {
     char[] data = $embed("data/bug10_interlaced_3x3_rgb.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 3);
     test::eq(img.height, 3);
     test::eq(img.channel, image::Channel.RGB);
-    test::eq(img.raw.len, 3 * 3 * 3);
+    test::eq(img.data.len, 3 * 3 * 3);
 
     for (int y = 0; y < 3; y++)
     {
         for (int x = 0; x < 3; x++)
         {
             sz off = ((sz) y * 3 + x) * 3;
-            test::eq(img.raw[off + 0], (char) ((x * 31) & 0xFF));
-            test::eq(img.raw[off + 1], (char) ((y * 31) & 0xFF));
-            test::eq(img.raw[off + 2], (char) (((x + y) * 17) & 0xFF));
+            test::eq(img.data[off + 0], (char) ((x * 31) & 0xFF));
+            test::eq(img.data[off + 1], (char) ((y * 31) & 0xFF));
+            test::eq(img.data[off + 2], (char) (((x + y) * 17) & 0xFF));
         }
     }
 }

@@ -49,18 +49,18 @@ fn void odd_7x3_gray8_decodes_accurately() @test
 {
     char[] data = $embed("data/dim_odd_7x3_gray8.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 7);
     test::eq(img.height, 3);
     test::eq(img.channel, image::Channel.GRAY);
-    test::eq(img.raw.len, 21);
+    test::eq(img.data.len, 21);
 
     for (int y = 0; y < 3; y++)
     {
         for (int x = 0; x < 7; x++)
         {
-            test::eq(img.raw[(sz) y * 7 + x], (char) (((y * 7 + x) * 11) & 0xFF));
+            test::eq(img.data[(sz) y * 7 + x], (char) (((y * 7 + x) * 11) & 0xFF));
         }
     }
 }

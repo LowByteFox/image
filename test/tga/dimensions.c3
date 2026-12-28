@@ -25,53 +25,53 @@ fn void horizontal_flip_1x1_preserves_pixel() @test
 {
     char[] data = $embed("data/hflip_1x1_24bpp.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 1);
     test::eq(img.height, 1);
-    test::eq(img.raw[0], (char) 0x11);
-    test::eq(img.raw[1], (char) 0x22);
-    test::eq(img.raw[2], (char) 0x33);
+    test::eq(img.data[0], (char) 0x11);
+    test::eq(img.data[1], (char) 0x22);
+    test::eq(img.data[2], (char) 0x33);
 }
 
 fn void horizontal_flip_2x1_even_width() @test
 {
     char[] data = $embed("data/hflip_2x1_24bpp.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 2);
     test::eq(img.height, 1);
     // File: Red, Green -> Flipped: Green, Red
-    test::eq(img.raw[0], (char) 0x00);
-    test::eq(img.raw[1], (char) 0xFF);
-    test::eq(img.raw[2], (char) 0x00);
+    test::eq(img.data[0], (char) 0x00);
+    test::eq(img.data[1], (char) 0xFF);
+    test::eq(img.data[2], (char) 0x00);
 
-    test::eq(img.raw[3], (char) 0xFF);
-    test::eq(img.raw[4], (char) 0x00);
-    test::eq(img.raw[5], (char) 0x00);
+    test::eq(img.data[3], (char) 0xFF);
+    test::eq(img.data[4], (char) 0x00);
+    test::eq(img.data[5], (char) 0x00);
 }
 
 fn void horizontal_flip_3x1_odd_width_preserves_middle() @test
 {
     char[] data = $embed("data/hflip_3x1_24bpp.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 3);
     test::eq(img.height, 1);
     // File: Red, Green, Blue -> Flipped: Blue, Green, Red
-    test::eq(img.raw[0], (char) 0x00);
-    test::eq(img.raw[1], (char) 0x00);
-    test::eq(img.raw[2], (char) 0xFF);
+    test::eq(img.data[0], (char) 0x00);
+    test::eq(img.data[1], (char) 0x00);
+    test::eq(img.data[2], (char) 0xFF);
 
-    test::eq(img.raw[3], (char) 0x00);
-    test::eq(img.raw[4], (char) 0xFF);
-    test::eq(img.raw[5], (char) 0x00);
+    test::eq(img.data[3], (char) 0x00);
+    test::eq(img.data[4], (char) 0xFF);
+    test::eq(img.data[5], (char) 0x00);
 
-    test::eq(img.raw[6], (char) 0xFF);
-    test::eq(img.raw[7], (char) 0x00);
-    test::eq(img.raw[8], (char) 0x00);
+    test::eq(img.data[6], (char) 0xFF);
+    test::eq(img.data[7], (char) 0x00);
+    test::eq(img.data[8], (char) 0x00);
 }
 
 fn void write_tga_header(char[] buf, char cmap_type, char img_type, ushort pal_len, char pal_bits,
@@ -109,15 +109,15 @@ fn void dim_256x256_uncomp_rgb24_bgr_swap_above_64k_pixels() @test
     }
 
     Image img = tga::decode(mem, buf)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
-    test::eq(img.raw[0], (char) 0x11);
-    test::eq(img.raw[1], (char) 0x22);
-    test::eq(img.raw[2], (char) 0x33);
+    test::eq(img.data[0], (char) 0x11);
+    test::eq(img.data[1], (char) 0x22);
+    test::eq(img.data[2], (char) 0x33);
     sz last = (pixels - 1) * 3;
-    test::eq(img.raw[last + 0], (char) 0x11);
-    test::eq(img.raw[last + 1], (char) 0x22);
-    test::eq(img.raw[last + 2], (char) 0x33);
+    test::eq(img.data[last + 0], (char) 0x11);
+    test::eq(img.data[last + 1], (char) 0x22);
+    test::eq(img.data[last + 2], (char) 0x33);
 }
 
 fn void dim_256x257_uncomp_gray8_above_64k_pixels() @test
@@ -130,11 +130,11 @@ fn void dim_256x257_uncomp_gray8_above_64k_pixels() @test
     for (sz i = 0; i < pixels; i++) buf[18 + i] = 0x55;
 
     Image img = tga::decode(mem, buf)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
-    test::eq(img.raw[0], (char) 0x55);
-    test::eq(img.raw[256 * 256], (char) 0x55);
-    test::eq(img.raw[pixels - 1], (char) 0x55);
+    test::eq(img.data[0], (char) 0x55);
+    test::eq(img.data[256 * 256], (char) 0x55);
+    test::eq(img.data[pixels - 1], (char) 0x55);
 }
 
 fn void dim_256x256_uncomp_indexed8_above_64k_pixels() @test
@@ -148,19 +148,19 @@ fn void dim_256x256_uncomp_indexed8_above_64k_pixels() @test
     for (sz i = 0; i < pixels; i++) buf[19 + i] = 0;
 
     Image img = tga::decode(mem, buf)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
-    test::eq(img.raw[0], (char) 0x77);
-    test::eq(img.raw[pixels - 1], (char) 0x77);
+    test::eq(img.data[0], (char) 0x77);
+    test::eq(img.data[pixels - 1], (char) 0x77);
 }
 
 fn void dim_256x256_rle_gray8_above_64k_pixels() @test
 {
     char[] data = $embed("data/bug4_256x256_rle_gray8.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
-    test::eq(img.raw.len, (sz) 256 * 256);
-    test::eq(img.raw[0], (char) 0xAB);
-    test::eq(img.raw[65535], (char) 0xAB);
+    test::eq(img.data.len, (sz) 256 * 256);
+    test::eq(img.data[0], (char) 0xAB);
+    test::eq(img.data[65535], (char) 0xAB);
 }

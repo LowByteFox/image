@@ -17,7 +17,8 @@ excuse {
     CORRUPT_DATA,
     CHECKSUM_FAILED,
 
-    INVALID_FRAME
+    INVALID_FRAME,
+    NO_MORE_FRAMES
 }
 
 enum Channel : char(int pixel_sz) {
@@ -29,13 +30,12 @@ enum Channel : char(int pixel_sz) {
     RGBA { 4 }
 }
 
-/* Don't know about this
 enum Depth : char(int bytes) {
+    UNKNOWN { 0 },
     U8 { 1 },
     U16 { 2 },
     F32 { 4 }
 }
-*/
 
 enum Type : char {
     UNKNOWN,
@@ -47,17 +47,13 @@ enum Type : char {
 struct Info {
     Type type;
     Channel channel;
-    /* likewise 
     Depth depth;
-    */
 
     int width, height;
 
     bitstruct : char {
-        bool is_16_bit;
         bool is_hdr;
         bool is_iphone_png;
-        bool is_animated;
     }
 }
 
@@ -65,34 +61,46 @@ alias Gray8 = char;
 alias GrayAlpha8 = char[<2>];
 alias Rgb8 = char[<3>];
 alias Rgba8 = char[<4>];
+alias Rgba16 = ushort[<4>];
 
 union Frame {
-    Gray8[] gray;
-    GrayAlpha8[] gray_alpha;
-    Rgb8[] rgb;
-    Rgba8[] rgba;
+    char[] raw;
+
+    Gray8[] gray8;
+    GrayAlpha8[] gray_alpha8;
+    Rgb8[] rgb8;
+    Rgba8[] rgba8;
+    Rgba16[] rgba16;
 }
 
-alias NextFrameFn = fn Frame?(Image*);
-alias ResetFn = fn void?(Image*);
-alias DestroyFn = fn void?(Animation*);
+struct NextFrame {
+    Frame frame;
+    Duration show_for;
+}
 
-struct Animation {
-    Duration[] delays;
+struct AnimationDetails {
     int frame_count, loop_count;
+}
 
-    NextFrameFn next;
-    <* decoder's opaque context *>
-    void *ctx;
+interface Animation {
+    fn NextFrame? next();
+    fn void? reset();
+    fn void destroy();
 
-    ResetFn reset;
-    DestroyFn destroy;
+    fn AnimationDetails details();
 }
 
 struct Image {
     inline Info info;
     char[] data;
 
-    <* use if .is_animated is true *>
+    Allocator alloc;
     Animation anim;
+}
+
+struct BakedAnimation {
+    Frame[] frames;
+    Duration[] delays;
+    <* 0 means infinite, N means N times *>
+    int loop_count;
 }

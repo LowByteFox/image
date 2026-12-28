@@ -68,56 +68,56 @@ fn void positive_height_bottom_up_vertical_flip() @test
 {
     char[] data = $embed("data/dim_bottom_up_2x2_24bpp.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 2);
     test::eq(img.height, 2);
     test::eq(img.channel, image::Channel.RGB);
 
     // Row 0 (flipped from file row 1): Blue, White
-    test::eq(img.raw[0], (char) 0x00);
-    test::eq(img.raw[1], (char) 0x00);
-    test::eq(img.raw[2], (char) 0xFF);
+    test::eq(img.data[0], (char) 0x00);
+    test::eq(img.data[1], (char) 0x00);
+    test::eq(img.data[2], (char) 0xFF);
 
-    test::eq(img.raw[3], (char) 0xFF);
-    test::eq(img.raw[4], (char) 0xFF);
-    test::eq(img.raw[5], (char) 0xFF);
+    test::eq(img.data[3], (char) 0xFF);
+    test::eq(img.data[4], (char) 0xFF);
+    test::eq(img.data[5], (char) 0xFF);
 
     // Row 1 (flipped from file row 0): Red, Green
-    test::eq(img.raw[6], (char) 0xFF);
-    test::eq(img.raw[7], (char) 0x00);
-    test::eq(img.raw[8], (char) 0x00);
+    test::eq(img.data[6], (char) 0xFF);
+    test::eq(img.data[7], (char) 0x00);
+    test::eq(img.data[8], (char) 0x00);
 
-    test::eq(img.raw[9], (char) 0x00);
-    test::eq(img.raw[10], (char) 0xFF);
-    test::eq(img.raw[11], (char) 0x00);
+    test::eq(img.data[9], (char) 0x00);
+    test::eq(img.data[10], (char) 0xFF);
+    test::eq(img.data[11], (char) 0x00);
 }
 
 fn void negative_height_top_down_no_flip() @test
 {
     char[] data = $embed("data/dim_top_down_2x2_24bpp.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 2);
     test::eq(img.height, 2);
     test::eq(img.channel, image::Channel.RGB);
 
     // Row 0 (unflipped file row 0): Red, Green
-    test::eq(img.raw[0], (char) 0xFF);
-    test::eq(img.raw[1], (char) 0x00);
-    test::eq(img.raw[2], (char) 0x00);
+    test::eq(img.data[0], (char) 0xFF);
+    test::eq(img.data[1], (char) 0x00);
+    test::eq(img.data[2], (char) 0x00);
 
-    test::eq(img.raw[3], (char) 0x00);
-    test::eq(img.raw[4], (char) 0xFF);
-    test::eq(img.raw[5], (char) 0x00);
+    test::eq(img.data[3], (char) 0x00);
+    test::eq(img.data[4], (char) 0xFF);
+    test::eq(img.data[5], (char) 0x00);
 
     // Row 1 (unflipped file row 1): Blue, White
-    test::eq(img.raw[6], (char) 0x00);
-    test::eq(img.raw[7], (char) 0x00);
-    test::eq(img.raw[8], (char) 0xFF);
+    test::eq(img.data[6], (char) 0x00);
+    test::eq(img.data[7], (char) 0x00);
+    test::eq(img.data[8], (char) 0xFF);
 
-    test::eq(img.raw[9], (char) 0xFF);
-    test::eq(img.raw[10], (char) 0xFF);
-    test::eq(img.raw[11], (char) 0xFF);
+    test::eq(img.data[9], (char) 0xFF);
+    test::eq(img.data[10], (char) 0xFF);
+    test::eq(img.data[11], (char) 0xFF);
 }

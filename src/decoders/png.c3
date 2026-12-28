@@ -41,6 +41,7 @@ fn Image? load(Allocator alloc, InStream stream) @private
         .stream = stream,
     };
 
+    image.depth = U8;
     parse(&png, alloc)!;
 
     image.data = png.out;
@@ -261,7 +262,7 @@ fn void? parse(Png *png, Allocator alloc) @local
                     compute_transparency(png, alloc, tc)!;
                 }
             }
-            if (png.is_iphone && png.info.channel > GRAY_ALPHA && !png.info.is_16_bit) de_iphone(png);
+            if (png.is_iphone && png.info.channel > GRAY_ALPHA && png.info.depth != U16) de_iphone(png);
 
             if (pal_img_n) {
                 png.info.channel = (Channel) pal_img_n;
@@ -563,7 +564,7 @@ fn void? create_png_image_raw(Png *png, Allocator alloc, char[] data, int x, int
             } else if (png.depth == 8) {
                 mem::copy(dest, cur, (sz) x * channel.pixel_sz);
             } else if (png.depth == 16) {
-                png.info.is_16_bit = true;
+                png.info.depth = U16;
                 ushort *dest16 = (ushort*) dest;
                 uint nsmp = (uint) x * (uint) channel.pixel_sz;
 

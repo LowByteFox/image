@@ -189,6 +189,7 @@ fn Image? load(Allocator alloc, InStream stream) @private
     }
 
     image.type = TGA;
+    image.depth = U8;
     return image;
 }
 

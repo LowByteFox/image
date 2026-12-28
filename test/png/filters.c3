@@ -6,12 +6,12 @@ import std::gfx::image::png;
 fn void verify_row0_rgb(char[] data) @local
 {
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 4);
     test::eq(img.height, 1);
     test::eq(img.channel, image::Channel.RGB);
-    test::eq(img.raw.len, 12);
+    test::eq(img.data.len, 12);
 
     char[12] expected = {
         0x10, 0x20, 0x30,
@@ -21,7 +21,7 @@ fn void verify_row0_rgb(char[] data) @local
     };
     for (sz i = 0; i < expected.len; i++)
     {
-        test::eq(img.raw[i], expected[i]);
+        test::eq(img.data[i], expected[i]);
     }
 }
 
@@ -54,15 +54,15 @@ fn void multirow_16bit_rgb_all_5_filters() @test
 {
     char[] data = $embed("data/flt_16bit_all5_3x5_rgb.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 3);
     test::eq(img.height, 5);
     test::eq(img.channel, image::Channel.RGB);
-    test::eq(img.is_16_bit, true);
-    test::eq(img.raw.len, 3 * 5 * 6);
+    test::eq(img.depth, image::Depth.U16);
+    test::eq(img.data.len, 3 * 5 * 6);
 
-    ushort *px = (ushort*) img.raw.ptr;
+    ushort *px = (ushort*) img.data.ptr;
     for (int y = 0; y < 5; y++)
     {
         for (int x = 0; x < 3; x++)
@@ -79,12 +79,12 @@ fn void multirow_rgba_all_5_filters_high_avg_and_paeth_ties() @test
 {
     char[] data = $embed("data/flt_rgba_all5_4x5.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 4);
     test::eq(img.height, 5);
     test::eq(img.channel, image::Channel.RGBA);
-    test::eq(img.raw.len, 80);
+    test::eq(img.data.len, 80);
 
     char[80] expected = {
         250, 240, 230, 220,  255, 250, 245, 240,  10, 20, 30, 40,    100, 100, 100, 100,
@@ -95,7 +95,7 @@ fn void multirow_rgba_all_5_filters_high_avg_and_paeth_ties() @test
     };
     for (sz i = 0; i < expected.len; i++)
     {
-        test::eq(img.raw[i], expected[i]);
+        test::eq(img.data[i], expected[i]);
     }
 }
 

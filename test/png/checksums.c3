@@ -8,7 +8,7 @@ fn void assert_rejected_after_header(char[] data, String label) @local
     Image? res = png::decode(mem, data);
     if (try img = res)
     {
-        alloc::free(mem, img.raw);
+        alloc::free(mem, img.data);
         test::@check(false, "expected checksum error for %s, but decode succeeded", label);
         return;
     }

@@ -9,7 +9,7 @@ fn void assert_decode_rejected(char[] data, String label) @local
     Image? res = tga::decode(mem, data);
     if (try img = res)
     {
-        alloc::free(mem, img.raw);
+        alloc::free(mem, img.data);
         test::@check(false, "expected decode error for %s, but succeeded (%dx%d, channel=%s)",
             label, img.width, img.height, img.channel);
     }
@@ -44,64 +44,64 @@ fn void bug1_rle_run_then_run_24bpp() @test
 {
     char[] data = $embed("data/bug1_rle_run_then_run_24bpp_4x1.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     // Pixels 0..1 = Red, Pixels 2..3 = Blue
-    test::eq(img.raw[0], (char) 0xFF); test::eq(img.raw[1], (char) 0x00); test::eq(img.raw[2], (char) 0x00);
-    test::eq(img.raw[3], (char) 0xFF); test::eq(img.raw[4], (char) 0x00); test::eq(img.raw[5], (char) 0x00);
-    test::eq(img.raw[6], (char) 0x00); test::eq(img.raw[7], (char) 0x00); test::eq(img.raw[8], (char) 0xFF);
-    test::eq(img.raw[9], (char) 0x00); test::eq(img.raw[10], (char) 0x00); test::eq(img.raw[11], (char) 0xFF);
+    test::eq(img.data[0], (char) 0xFF); test::eq(img.data[1], (char) 0x00); test::eq(img.data[2], (char) 0x00);
+    test::eq(img.data[3], (char) 0xFF); test::eq(img.data[4], (char) 0x00); test::eq(img.data[5], (char) 0x00);
+    test::eq(img.data[6], (char) 0x00); test::eq(img.data[7], (char) 0x00); test::eq(img.data[8], (char) 0xFF);
+    test::eq(img.data[9], (char) 0x00); test::eq(img.data[10], (char) 0x00); test::eq(img.data[11], (char) 0xFF);
 }
 
 fn void bug1_rle_raw_then_run_24bpp() @test
 {
     char[] data = $embed("data/bug1_rle_raw_then_run_24bpp_4x1.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     // Pixels: Red, Green, Blue, Blue
-    test::eq(img.raw[0], (char) 0xFF); test::eq(img.raw[1], (char) 0x00); test::eq(img.raw[2], (char) 0x00);
-    test::eq(img.raw[3], (char) 0x00); test::eq(img.raw[4], (char) 0xFF); test::eq(img.raw[5], (char) 0x00);
-    test::eq(img.raw[6], (char) 0x00); test::eq(img.raw[7], (char) 0x00); test::eq(img.raw[8], (char) 0xFF);
-    test::eq(img.raw[9], (char) 0x00); test::eq(img.raw[10], (char) 0x00); test::eq(img.raw[11], (char) 0xFF);
+    test::eq(img.data[0], (char) 0xFF); test::eq(img.data[1], (char) 0x00); test::eq(img.data[2], (char) 0x00);
+    test::eq(img.data[3], (char) 0x00); test::eq(img.data[4], (char) 0xFF); test::eq(img.data[5], (char) 0x00);
+    test::eq(img.data[6], (char) 0x00); test::eq(img.data[7], (char) 0x00); test::eq(img.data[8], (char) 0xFF);
+    test::eq(img.data[9], (char) 0x00); test::eq(img.data[10], (char) 0x00); test::eq(img.data[11], (char) 0xFF);
 }
 
 fn void bug1_rle_run_then_raw_24bpp() @test
 {
     char[] data = $embed("data/bug1_rle_run_then_raw_24bpp_4x1.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     // Pixels: Red, Red, Green, Blue
-    test::eq(img.raw[0], (char) 0xFF); test::eq(img.raw[1], (char) 0x00); test::eq(img.raw[2], (char) 0x00);
-    test::eq(img.raw[3], (char) 0xFF); test::eq(img.raw[4], (char) 0x00); test::eq(img.raw[5], (char) 0x00);
-    test::eq(img.raw[6], (char) 0x00); test::eq(img.raw[7], (char) 0xFF); test::eq(img.raw[8], (char) 0x00);
-    test::eq(img.raw[9], (char) 0x00); test::eq(img.raw[10], (char) 0x00); test::eq(img.raw[11], (char) 0xFF);
+    test::eq(img.data[0], (char) 0xFF); test::eq(img.data[1], (char) 0x00); test::eq(img.data[2], (char) 0x00);
+    test::eq(img.data[3], (char) 0xFF); test::eq(img.data[4], (char) 0x00); test::eq(img.data[5], (char) 0x00);
+    test::eq(img.data[6], (char) 0x00); test::eq(img.data[7], (char) 0xFF); test::eq(img.data[8], (char) 0x00);
+    test::eq(img.data[9], (char) 0x00); test::eq(img.data[10], (char) 0x00); test::eq(img.data[11], (char) 0xFF);
 }
 
 fn void bug1_rle_gray8_multi_packet() @test
 {
     char[] data = $embed("data/bug1_rle_gray8_multi_4x1.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
-    test::eq(img.raw[0], (char) 0x10);
-    test::eq(img.raw[1], (char) 0x10);
-    test::eq(img.raw[2], (char) 0x80);
-    test::eq(img.raw[3], (char) 0xFF);
+    test::eq(img.data[0], (char) 0x10);
+    test::eq(img.data[1], (char) 0x10);
+    test::eq(img.data[2], (char) 0x80);
+    test::eq(img.data[3], (char) 0xFF);
 }
 
 fn void bug1_rle_pal8_multi_packet() @test
 {
     char[] data = $embed("data/bug1_rle_pal8_multi_4x1.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     // Pixels: Red, Red, Blue, Blue
-    test::eq(img.raw[0], (char) 0xFF); test::eq(img.raw[1], (char) 0x00); test::eq(img.raw[2], (char) 0x00);
-    test::eq(img.raw[3], (char) 0xFF); test::eq(img.raw[4], (char) 0x00); test::eq(img.raw[5], (char) 0x00);
-    test::eq(img.raw[6], (char) 0x00); test::eq(img.raw[7], (char) 0x00); test::eq(img.raw[8], (char) 0xFF);
-    test::eq(img.raw[9], (char) 0x00); test::eq(img.raw[10], (char) 0x00); test::eq(img.raw[11], (char) 0xFF);
+    test::eq(img.data[0], (char) 0xFF); test::eq(img.data[1], (char) 0x00); test::eq(img.data[2], (char) 0x00);
+    test::eq(img.data[3], (char) 0xFF); test::eq(img.data[4], (char) 0x00); test::eq(img.data[5], (char) 0x00);
+    test::eq(img.data[6], (char) 0x00); test::eq(img.data[7], (char) 0x00); test::eq(img.data[8], (char) 0xFF);
+    test::eq(img.data[9], (char) 0x00); test::eq(img.data[10], (char) 0x00); test::eq(img.data[11], (char) 0xFF);
 }
 
 // =========================================================================
@@ -113,89 +113,89 @@ fn void bug2_bottom_origin_desc00_flipped_to_top_down() @test
 {
     char[] data = $embed("data/bug2_bottom_origin_2x2_24bpp.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     // Row 0 (flipped from file row 1): Blue, White
-    test::eq(img.raw[0], (char) 0x00); test::eq(img.raw[1], (char) 0x00); test::eq(img.raw[2], (char) 0xFF);
-    test::eq(img.raw[3], (char) 0xFF); test::eq(img.raw[4], (char) 0xFF); test::eq(img.raw[5], (char) 0xFF);
+    test::eq(img.data[0], (char) 0x00); test::eq(img.data[1], (char) 0x00); test::eq(img.data[2], (char) 0xFF);
+    test::eq(img.data[3], (char) 0xFF); test::eq(img.data[4], (char) 0xFF); test::eq(img.data[5], (char) 0xFF);
     // Row 1 (flipped from file row 0): Red, Green
-    test::eq(img.raw[6], (char) 0xFF); test::eq(img.raw[7], (char) 0x00); test::eq(img.raw[8], (char) 0x00);
-    test::eq(img.raw[9], (char) 0x00); test::eq(img.raw[10], (char) 0xFF); test::eq(img.raw[11], (char) 0x00);
+    test::eq(img.data[6], (char) 0xFF); test::eq(img.data[7], (char) 0x00); test::eq(img.data[8], (char) 0x00);
+    test::eq(img.data[9], (char) 0x00); test::eq(img.data[10], (char) 0xFF); test::eq(img.data[11], (char) 0x00);
 }
 
 fn void bug2_top_origin_desc20_not_flipped() @test
 {
     char[] data = $embed("data/bug2_top_origin_2x2_24bpp.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     // Row 0 (unflipped): Red, Green
-    test::eq(img.raw[0], (char) 0xFF); test::eq(img.raw[1], (char) 0x00); test::eq(img.raw[2], (char) 0x00);
-    test::eq(img.raw[3], (char) 0x00); test::eq(img.raw[4], (char) 0xFF); test::eq(img.raw[5], (char) 0x00);
+    test::eq(img.data[0], (char) 0xFF); test::eq(img.data[1], (char) 0x00); test::eq(img.data[2], (char) 0x00);
+    test::eq(img.data[3], (char) 0x00); test::eq(img.data[4], (char) 0xFF); test::eq(img.data[5], (char) 0x00);
     // Row 1 (unflipped): Blue, White
-    test::eq(img.raw[6], (char) 0x00); test::eq(img.raw[7], (char) 0x00); test::eq(img.raw[8], (char) 0xFF);
-    test::eq(img.raw[9], (char) 0xFF); test::eq(img.raw[10], (char) 0xFF); test::eq(img.raw[11], (char) 0xFF);
+    test::eq(img.data[6], (char) 0x00); test::eq(img.data[7], (char) 0x00); test::eq(img.data[8], (char) 0xFF);
+    test::eq(img.data[9], (char) 0xFF); test::eq(img.data[10], (char) 0xFF); test::eq(img.data[11], (char) 0xFF);
 }
 
 fn void bug2_bottom_origin_odd_height_1x3() @test
 {
     char[] data = $embed("data/bug2_bottom_origin_odd_1x3_24bpp.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     // Row 0 = Blue, Row 1 = Green, Row 2 = Red
-    test::eq(img.raw[0], (char) 0x00); test::eq(img.raw[1], (char) 0x00); test::eq(img.raw[2], (char) 0xFF);
-    test::eq(img.raw[3], (char) 0x00); test::eq(img.raw[4], (char) 0xFF); test::eq(img.raw[5], (char) 0x00);
-    test::eq(img.raw[6], (char) 0xFF); test::eq(img.raw[7], (char) 0x00); test::eq(img.raw[8], (char) 0x00);
+    test::eq(img.data[0], (char) 0x00); test::eq(img.data[1], (char) 0x00); test::eq(img.data[2], (char) 0xFF);
+    test::eq(img.data[3], (char) 0x00); test::eq(img.data[4], (char) 0xFF); test::eq(img.data[5], (char) 0x00);
+    test::eq(img.data[6], (char) 0xFF); test::eq(img.data[7], (char) 0x00); test::eq(img.data[8], (char) 0x00);
 }
 
 fn void bug2_bottom_right_desc10_both_flips() @test
 {
     char[] data = $embed("data/bug2_bottom_right_2x2_24bpp.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     // Row 0: White, Blue; Row 1: Green, Red
-    test::eq(img.raw[0], (char) 0xFF); test::eq(img.raw[1], (char) 0xFF); test::eq(img.raw[2], (char) 0xFF);
-    test::eq(img.raw[3], (char) 0x00); test::eq(img.raw[4], (char) 0x00); test::eq(img.raw[5], (char) 0xFF);
-    test::eq(img.raw[6], (char) 0x00); test::eq(img.raw[7], (char) 0xFF); test::eq(img.raw[8], (char) 0x00);
-    test::eq(img.raw[9], (char) 0xFF); test::eq(img.raw[10], (char) 0x00); test::eq(img.raw[11], (char) 0x00);
+    test::eq(img.data[0], (char) 0xFF); test::eq(img.data[1], (char) 0xFF); test::eq(img.data[2], (char) 0xFF);
+    test::eq(img.data[3], (char) 0x00); test::eq(img.data[4], (char) 0x00); test::eq(img.data[5], (char) 0xFF);
+    test::eq(img.data[6], (char) 0x00); test::eq(img.data[7], (char) 0xFF); test::eq(img.data[8], (char) 0x00);
+    test::eq(img.data[9], (char) 0xFF); test::eq(img.data[10], (char) 0x00); test::eq(img.data[11], (char) 0x00);
 }
 
 fn void bug2_top_right_desc30_hflip_only() @test
 {
     char[] data = $embed("data/bug2_top_right_2x2_24bpp.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     // Row 0: Green, Red; Row 1: White, Blue
-    test::eq(img.raw[0], (char) 0x00); test::eq(img.raw[1], (char) 0xFF); test::eq(img.raw[2], (char) 0x00);
-    test::eq(img.raw[3], (char) 0xFF); test::eq(img.raw[4], (char) 0x00); test::eq(img.raw[5], (char) 0x00);
-    test::eq(img.raw[6], (char) 0xFF); test::eq(img.raw[7], (char) 0xFF); test::eq(img.raw[8], (char) 0xFF);
-    test::eq(img.raw[9], (char) 0x00); test::eq(img.raw[10], (char) 0x00); test::eq(img.raw[11], (char) 0xFF);
+    test::eq(img.data[0], (char) 0x00); test::eq(img.data[1], (char) 0xFF); test::eq(img.data[2], (char) 0x00);
+    test::eq(img.data[3], (char) 0xFF); test::eq(img.data[4], (char) 0x00); test::eq(img.data[5], (char) 0x00);
+    test::eq(img.data[6], (char) 0xFF); test::eq(img.data[7], (char) 0xFF); test::eq(img.data[8], (char) 0xFF);
+    test::eq(img.data[9], (char) 0x00); test::eq(img.data[10], (char) 0x00); test::eq(img.data[11], (char) 0xFF);
 }
 
 fn void bug2_bottom_origin_wide_row_700x2_exceeds_2048_temp() @test
 {
     char[] data = $embed("data/bug2_vflip_wide_row_700x2_24bpp.tga");
     Image img = tga::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 700);
     test::eq(img.height, 2);
     // Row 0 (flipped from file row 1): cols 0..698 = (0x10, 0x20, 0x30), col 699 = (0xFD, 0xFE, 0xFF)
-    test::eq(img.raw[0], (char) 0x10); test::eq(img.raw[1], (char) 0x20); test::eq(img.raw[2], (char) 0x30);
-    test::eq(img.raw[699 * 3 + 0], (char) 0xFD);
-    test::eq(img.raw[699 * 3 + 1], (char) 0xFE);
-    test::eq(img.raw[699 * 3 + 2], (char) 0xFF);
+    test::eq(img.data[0], (char) 0x10); test::eq(img.data[1], (char) 0x20); test::eq(img.data[2], (char) 0x30);
+    test::eq(img.data[699 * 3 + 0], (char) 0xFD);
+    test::eq(img.data[699 * 3 + 1], (char) 0xFE);
+    test::eq(img.data[699 * 3 + 2], (char) 0xFF);
     // Row 1 (flipped from file row 0): cols 0..698 = (0xAA, 0xBB, 0xCC), col 699 = (0x01, 0x02, 0x03)
     sz row1 = 700 * 3;
-    test::eq(img.raw[row1 + 0], (char) 0xAA);
-    test::eq(img.raw[row1 + 1], (char) 0xBB);
-    test::eq(img.raw[row1 + 2], (char) 0xCC);
-    test::eq(img.raw[row1 + 699 * 3 + 0], (char) 0x01);
-    test::eq(img.raw[row1 + 699 * 3 + 1], (char) 0x02);
-    test::eq(img.raw[row1 + 699 * 3 + 2], (char) 0x03);
+    test::eq(img.data[row1 + 0], (char) 0xAA);
+    test::eq(img.data[row1 + 1], (char) 0xBB);
+    test::eq(img.data[row1 + 2], (char) 0xCC);
+    test::eq(img.data[row1 + 699 * 3 + 0], (char) 0x01);
+    test::eq(img.data[row1 + 699 * 3 + 1], (char) 0x02);
+    test::eq(img.data[row1 + 699 * 3 + 2], (char) 0x03);
 }
 
 // =========================================================================
@@ -380,11 +380,11 @@ fn void bug8_pal16_over_64k_palette_and_index() @test
     buf[18 + pal_bytes + 1] = 0x40;
 
     Image img = tga::decode(mem, buf)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.channel, image::Channel.RGBA);
-    test::eq(img.raw[0], (char) 0x11);
-    test::eq(img.raw[1], (char) 0x22);
-    test::eq(img.raw[2], (char) 0x33);
-    test::eq(img.raw[3], (char) 0xCC);
+    test::eq(img.data[0], (char) 0x11);
+    test::eq(img.data[1], (char) 0x22);
+    test::eq(img.data[2], (char) 0x33);
+    test::eq(img.data[3], (char) 0xCC);
 }

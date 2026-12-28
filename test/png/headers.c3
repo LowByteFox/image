@@ -135,15 +135,15 @@ fn void test_png_probe_and_cursor_preservation() @test
 fn void read_valid_file_from_disk() @test
 {
     Image img = png::read(mem, "test/png/data/hdr_valid_1x1_rgb.png")!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.type, image::Type.PNG);
     test::eq(img.channel, image::Channel.RGB);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
-    test::eq(img.raw[0], (char) 0x11);
-    test::eq(img.raw[1], (char) 0x22);
-    test::eq(img.raw[2], (char) 0x33);
+    test::eq(img.data[0], (char) 0x11);
+    test::eq(img.data[1], (char) 0x22);
+    test::eq(img.data[2], (char) 0x33);
 }
 
 fn void read_missing_file_returns_not_found() @test

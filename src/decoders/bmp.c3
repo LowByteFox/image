@@ -234,6 +234,7 @@ fn Image? load(Allocator alloc, InStream stream) @private
     if (flip_vertically) image::vertical_flip(&image);
 
     image.type = BMP;
+    image.depth = U8;
     return image;
 }
 

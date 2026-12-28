@@ -7,27 +7,27 @@ fn void ancillary_chunks_skipped_cleanly() @test
 {
     char[] data = $embed("data/chk_ancillary_skipped.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 1);
     test::eq(img.height, 1);
     test::eq(img.channel, image::Channel.RGB);
-    test::eq(img.raw[0], (char) 0x11);
-    test::eq(img.raw[1], (char) 0x22);
-    test::eq(img.raw[2], (char) 0x33);
+    test::eq(img.data[0], (char) 0x11);
+    test::eq(img.data[1], (char) 0x22);
+    test::eq(img.data[2], (char) 0x33);
 }
 
 fn void zero_byte_idat_before_valid_idat_accepted() @test
 {
     char[] data = $embed("data/chk_zero_idat_then_valid.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 1);
     test::eq(img.height, 1);
-    test::eq(img.raw[0], (char) 0x11);
-    test::eq(img.raw[1], (char) 0x22);
-    test::eq(img.raw[2], (char) 0x33);
+    test::eq(img.data[0], (char) 0x11);
+    test::eq(img.data[1], (char) 0x22);
+    test::eq(img.data[2], (char) 0x33);
 }
 
 fn void only_zero_byte_idat_rejected() @test
@@ -40,14 +40,14 @@ fn void multi_idat_1byte_each_reassembled() @test
 {
     char[] data = $embed("data/chk_multi_idat_1byte_each.png");
     Image img = png::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 1);
     test::eq(img.height, 1);
     test::eq(img.channel, image::Channel.RGB);
-    test::eq(img.raw[0], (char) 0x11);
-    test::eq(img.raw[1], (char) 0x22);
-    test::eq(img.raw[2], (char) 0x33);
+    test::eq(img.data[0], (char) 0x11);
+    test::eq(img.data[1], (char) 0x22);
+    test::eq(img.data[2], (char) 0x33);
 }
 
 fn void idat_length_over_1gib_returns_idat_too_large() @test

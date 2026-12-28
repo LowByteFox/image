@@ -9,7 +9,7 @@ fn void assert_decode_rejected(char[] data, String label) @local
     Image? res = bmp::decode(mem, data);
     if (try img = res)
     {
-        alloc::free(mem, img.raw);
+        alloc::free(mem, img.data);
         test::@check(false, "expected decode error for %s, but succeeded (%dx%d, channel=%s)",
             label, img.width, img.height, img.channel);
     }
@@ -31,18 +31,18 @@ fn void bug1_4bpp_width2_decodes_without_oob() @test
 {
     char[] data = $embed("data/bug_4bpp_2x1_oob.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 2);
     test::eq(img.height, 1);
     test::eq(img.channel, image::Channel.RGB);
     // Pixel 0: Red, Pixel 1: Green
-    test::eq(img.raw[0], (char) 255);
-    test::eq(img.raw[1], (char) 0);
-    test::eq(img.raw[2], (char) 0);
-    test::eq(img.raw[3], (char) 0);
-    test::eq(img.raw[4], (char) 255);
-    test::eq(img.raw[5], (char) 0);
+    test::eq(img.data[0], (char) 255);
+    test::eq(img.data[1], (char) 0);
+    test::eq(img.data[2], (char) 0);
+    test::eq(img.data[3], (char) 0);
+    test::eq(img.data[4], (char) 255);
+    test::eq(img.data[5], (char) 0);
 }
 
 // BUG-1: Valid 8-bpp BMP with width == 2 panics with out-of-bounds write on `out[z++]`.
@@ -50,17 +50,17 @@ fn void bug1_8bpp_width2_decodes_without_oob() @test
 {
     char[] data = $embed("data/bug_8bpp_2x1_oob.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 2);
     test::eq(img.height, 1);
     test::eq(img.channel, image::Channel.RGB);
-    test::eq(img.raw[0], (char) 255);
-    test::eq(img.raw[1], (char) 0);
-    test::eq(img.raw[2], (char) 0);
-    test::eq(img.raw[3], (char) 0);
-    test::eq(img.raw[4], (char) 255);
-    test::eq(img.raw[5], (char) 0);
+    test::eq(img.data[0], (char) 255);
+    test::eq(img.data[1], (char) 0);
+    test::eq(img.data[2], (char) 0);
+    test::eq(img.data[3], (char) 0);
+    test::eq(img.data[4], (char) 255);
+    test::eq(img.data[5], (char) 0);
 }
 
 // BUG-1: Valid 8-bpp BMP with width == 4 (pad == 0) hits premature io::EOF.
@@ -68,15 +68,15 @@ fn void bug1_8bpp_width4_no_premature_eof() @test
 {
     char[] data = $embed("data/bug_8bpp_4x1_premature_eof.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 4);
     test::eq(img.height, 1);
-    test::eq(img.raw[0], (char) 255);
-    test::eq(img.raw[3], (char) 0);
-    test::eq(img.raw[4], (char) 255);
-    test::eq(img.raw[6], (char) 255);
-    test::eq(img.raw[10], (char) 255);
+    test::eq(img.data[0], (char) 255);
+    test::eq(img.data[3], (char) 0);
+    test::eq(img.data[4], (char) 255);
+    test::eq(img.data[6], (char) 255);
+    test::eq(img.data[10], (char) 255);
 }
 
 // BUG-2: src/decoders/bmp.c3:320-329 does not reject negative `compress`,
@@ -112,16 +112,17 @@ fn void bug4_v4_truncated_70b_header_fails_with_eof_not_oom() @test
 }
 
 // BUG-6: src/decoders/bmp.c3:28 declares `Image image @noinit;` and never initializes
-// `is_16_bit`, `is_hdr`, or `is_iphone_png`, returning stack garbage.
+// `depth`, `is_hdr`, or `is_iphone_png`, returning stack garbage.
 fn void bug6_info_bitstruct_flags_zero_initialized() @test
 {
     char[] data = $embed("data/valid_os2_24bpp_1x1.bmp");
     test::eq(poison_stack(), (char) 0xFF);
 
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
-    test::eq(img.is_16_bit, false);
+    test::eq(img.depth, image::Depth.U8);
     test::eq(img.is_hdr, false);
     test::eq(img.is_iphone_png, false);
+    test::@check(img.anim == null);
 }

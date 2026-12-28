@@ -92,16 +92,16 @@ fn void offset_gap_1024_bytes_accepted() @test
 {
     char[] data = $embed("data/offset_gap_1024_valid.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.type, image::Type.BMP);
     test::eq(img.channel, image::Channel.RGB);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
-    test::eq(img.raw.len, 3);
-    test::eq(img.raw[0], (char) 0x11);
-    test::eq(img.raw[1], (char) 0x22);
-    test::eq(img.raw[2], (char) 0x33);
+    test::eq(img.data.len, 3);
+    test::eq(img.data[0], (char) 0x11);
+    test::eq(img.data[1], (char) 0x22);
+    test::eq(img.data[2], (char) 0x33);
 }
 
 fn void offset_gap_1025_bytes_rejected() @test
@@ -120,63 +120,63 @@ fn void valid_os2_hsz12_24bpp_1x1() @test
 {
     char[] data = $embed("data/valid_os2_24bpp_1x1.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.type, image::Type.BMP);
     test::eq(img.channel, image::Channel.RGB);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
-    test::eq(img.raw[0], (char) 0x11);
-    test::eq(img.raw[1], (char) 0x22);
-    test::eq(img.raw[2], (char) 0x33);
+    test::eq(img.data[0], (char) 0x11);
+    test::eq(img.data[1], (char) 0x22);
+    test::eq(img.data[2], (char) 0x33);
 }
 
 fn void valid_v3_hsz56_32bpp_1x1() @test
 {
     char[] data = $embed("data/valid_v3_32bpp_1x1.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.type, image::Type.BMP);
     test::eq(img.channel, image::Channel.RGBA);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
-    test::eq(img.raw[0], (char) 0x11);
-    test::eq(img.raw[1], (char) 0x22);
-    test::eq(img.raw[2], (char) 0x33);
-    test::eq(img.raw[3], (char) 0x80);
+    test::eq(img.data[0], (char) 0x11);
+    test::eq(img.data[1], (char) 0x22);
+    test::eq(img.data[2], (char) 0x33);
+    test::eq(img.data[3], (char) 0x80);
 }
 
 fn void valid_v4_hsz108_32bpp_1x1() @test
 {
     char[] data = $embed("data/valid_v4_32bpp_1x1.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.type, image::Type.BMP);
     test::eq(img.channel, image::Channel.RGBA);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
-    test::eq(img.raw[0], (char) 0x11);
-    test::eq(img.raw[1], (char) 0x22);
-    test::eq(img.raw[2], (char) 0x33);
-    test::eq(img.raw[3], (char) 0x80);
+    test::eq(img.data[0], (char) 0x11);
+    test::eq(img.data[1], (char) 0x22);
+    test::eq(img.data[2], (char) 0x33);
+    test::eq(img.data[3], (char) 0x80);
 }
 
 fn void valid_v5_hsz124_32bpp_1x1() @test
 {
     char[] data = $embed("data/valid_v5_32bpp_1x1.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.type, image::Type.BMP);
     test::eq(img.channel, image::Channel.RGBA);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
-    test::eq(img.raw[0], (char) 0x11);
-    test::eq(img.raw[1], (char) 0x22);
-    test::eq(img.raw[2], (char) 0x33);
-    test::eq(img.raw[3], (char) 0x80);
+    test::eq(img.data[0], (char) 0x11);
+    test::eq(img.data[1], (char) 0x22);
+    test::eq(img.data[2], (char) 0x33);
+    test::eq(img.data[3], (char) 0x80);
 }
 
 fn void test_bmp_probe_and_cursor_preservation() @test
@@ -263,27 +263,27 @@ fn void valid_v5_trailing_bytes_ignored() @test
 {
     char[] data = $embed("data/valid_v5_with_trailing_bytes.bmp");
     Image img = bmp::decode(mem, data)!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.width, 1);
     test::eq(img.height, 1);
     test::eq(img.channel, image::Channel.RGB);
-    test::eq(img.raw[0], (char) 0x11);
-    test::eq(img.raw[1], (char) 0x22);
-    test::eq(img.raw[2], (char) 0x33);
+    test::eq(img.data[0], (char) 0x11);
+    test::eq(img.data[1], (char) 0x22);
+    test::eq(img.data[2], (char) 0x33);
 }
 
 fn void read_valid_file_from_disk() @test
 {
     Image img = bmp::read(mem, "test/bmp/data/valid_os2_24bpp_1x1.bmp")!!;
-    defer alloc::free(mem, img.raw);
+    defer alloc::free(mem, img.data);
 
     test::eq(img.type, image::Type.BMP);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
-    test::eq(img.raw[0], (char) 0x11);
-    test::eq(img.raw[1], (char) 0x22);
-    test::eq(img.raw[2], (char) 0x33);
+    test::eq(img.data[0], (char) 0x11);
+    test::eq(img.data[1], (char) 0x22);
+    test::eq(img.data[2], (char) 0x33);
 }
 
 fn void read_missing_file_returns_not_found() @test
