@@ -2,7 +2,7 @@ module test::bmp::headers;
 
 import std::io;
 import std::gfx::image;
-import std::gfx::image::bmp;
+import std::gfx::image::bmp @public;
 
 fn void empty_input_returns_not_bmp() @test
 {
@@ -179,7 +179,7 @@ fn void valid_v5_hsz124_32bpp_1x1() @test
     test::eq(img.data[3], (char) 0x80);
 }
 
-fn void test_bmp_probe_and_cursor_preservation() @test
+fn void test_probe_and_cursor_preservation() @test
 {
     char[] valid_os2 = $embed("data/valid_os2_24bpp_1x1.bmp");
     char[] valid_v5 = $embed("data/valid_v5_32bpp_1x1.bmp");
@@ -189,7 +189,7 @@ fn void test_bmp_probe_and_cursor_preservation() @test
 
     ByteReader r;
     r.init(valid_os2);
-    test::eq(bmp::test_bmp(&r)!!, true);
+    test::eq(bmp::test(&r)!!, true);
     test::eq(r.cursor()!!, (long) 0);
 
     // Non-zero starting cursor preserved after probe
@@ -197,23 +197,23 @@ fn void test_bmp_probe_and_cursor_preservation() @test
     prefixed[4 : valid_os2.len] = valid_os2[..];
     r.init(&prefixed);
     r.seek(4)!!;
-    test::eq(bmp::test_bmp(&r)!!, true);
+    test::eq(bmp::test(&r)!!, true);
     test::eq(r.cursor()!!, (long) 4);
 
     r.init(valid_v5);
-    test::eq(bmp::test_bmp(&r)!!, true);
+    test::eq(bmp::test(&r)!!, true);
     test::eq(r.cursor()!!, (long) 0);
 
     r.init(trunc_17);
-    test::eq(bmp::test_bmp(&r)!!, false);
+    test::eq(bmp::test(&r)!!, false);
     test::eq(r.cursor()!!, (long) 0);
 
     r.init(unknown_52);
-    test::eq(bmp::test_bmp(&r)!!, false);
+    test::eq(bmp::test(&r)!!, false);
     test::eq(r.cursor()!!, (long) 0);
 
     r.init(bad_magic);
-    test::eq(bmp::test_bmp(&r)!!, false);
+    test::eq(bmp::test(&r)!!, false);
     test::eq(r.cursor()!!, (long) 0);
 }
 

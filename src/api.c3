@@ -1,0 +1,73 @@
+/* SPDX-License-Identifier: ISC */
+module std::gfx::image;
+
+import std::gfx::image::bmp @public;
+import std::gfx::image::tga @public;
+import std::gfx::image::png @public;
+
+import std::io;
+
+excuse {
+    NO_DECODER
+}
+
+<*
+ Load an image from a file,
+ ensure the allocator outlives the image
+*>
+fn Image? load(Allocator allocator, String path)
+{
+    File *on_heap = alloc::new_try(allocator, File)!;
+    defer catch alloc::free(allocator, on_heap);
+
+    *on_heap = file::open(path, "rb")!;
+    defer catch (void) on_heap.close();
+
+    Image res = load_from_stream(allocator, on_heap, true)!;
+
+    /* Loaded as a static image, no need to hold this */
+    if (!res.anim)
+    {
+        (void) on_heap.close();
+        alloc::free(allocator, on_heap);
+    }
+
+    return res;
+}
+
+<*
+ Load an image from memory,
+ ensure the allocator and the buffer outlives the image
+*>
+fn Image? load_from_memory(Allocator allocator, char[] buffer)
+{
+    ByteReader *on_heap = alloc::new_try(allocator, ByteReader)!;
+    defer catch alloc::free(allocator, on_heap);
+
+    *on_heap = io::wrap_bytes(buffer);
+    Image res = load_from_stream(allocator, on_heap, true)!;
+
+    /* Loaded as a static image, no need to hold this */
+    if (!res.anim) alloc::free(allocator, on_heap);
+
+    return res;
+}
+
+<*
+ Load an image from stream,
+ ensure the allocator and stream outlives the image
+
+ If you don't know what you're doing, leave internally_owned as is
+
+ @require &stream.seek != null : "Stream has to be seekable"
+ @require &stream.cursor != null : "Stream has to tell cursor position"
+*>
+fn Image? load_from_stream(Allocator allocator, InStream stream,
+    bool internally_owned = false)
+{
+    if (bmp::test(stream) ?? false) return bmp::load(allocator, stream);
+    if (tga::test(stream) ?? false) return tga::load(allocator, stream);
+    if (png::test(stream) ?? false) return png::load(allocator, stream, internally_owned);
+
+    return NO_DECODER~;
+}

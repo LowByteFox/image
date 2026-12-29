@@ -200,60 +200,60 @@ fn void bug2_bottom_origin_wide_row_700x2_exceeds_2048_temp() @test
 
 // =========================================================================
 // BUG-3: src/decoders/tga.c3:249 checks `if (bpp != 0)` instead of
-// `if (cmap_bpp != 0)`, making test_tga() reject ALL non-paletted TGAs.
+// `if (cmap_bpp != 0)`, making test() reject ALL non-paletted TGAs.
 // =========================================================================
 
-fn void bug3_test_tga_accepts_non_paletted_truecolor_24bpp() @test
+fn void bug3_test_accepts_non_paletted_truecolor_24bpp() @test
 {
     char[] data = $embed("data/valid_24bpp_1x1.tga");
     ByteReader r;
     r.init(data);
-    test::eq(tga::test_tga(&r)!!, true);
+    test::eq(tga::test(&r)!!, true);
     test::eq(r.cursor()!!, (long) 0);
 }
 
-fn void bug3_test_tga_accepts_non_paletted_truecolor_32bpp() @test
+fn void bug3_test_accepts_non_paletted_truecolor_32bpp() @test
 {
     char[] data = $embed("data/rgba32_2x1.tga");
     ByteReader r;
     r.init(data);
-    test::eq(tga::test_tga(&r)!!, true);
+    test::eq(tga::test(&r)!!, true);
 }
 
-fn void bug3_test_tga_accepts_non_paletted_rgb15_and_rgb16() @test
+fn void bug3_test_accepts_non_paletted_rgb15_and_rgb16() @test
 {
     char[] d15 = $embed("data/rgb15_3x1.tga");
     char[] d16 = $embed("data/rgb16_3x1.tga");
     ByteReader r;
 
     r.init(d15);
-    test::eq(tga::test_tga(&r)!!, true);
+    test::eq(tga::test(&r)!!, true);
     r.init(d16);
-    test::eq(tga::test_tga(&r)!!, true);
+    test::eq(tga::test(&r)!!, true);
 }
 
-fn void bug3_test_tga_accepts_non_paletted_gray8_and_gray_alpha16() @test
+fn void bug3_test_accepts_non_paletted_gray8_and_gray_alpha16() @test
 {
     char[] g8 = $embed("data/gray8_3x1.tga");
     char[] g16 = $embed("data/gray_alpha16_2x1.tga");
     ByteReader r;
 
     r.init(g8);
-    test::eq(tga::test_tga(&r)!!, true);
+    test::eq(tga::test(&r)!!, true);
     r.init(g16);
-    test::eq(tga::test_tga(&r)!!, true);
+    test::eq(tga::test(&r)!!, true);
 }
 
-fn void bug3_test_tga_accepts_non_paletted_rle() @test
+fn void bug3_test_accepts_non_paletted_rle() @test
 {
     char[] rle_rgb = $embed("data/rle_single_run_24bpp_4x1.tga");
     char[] rle_gray = $embed("data/rle_single_run_gray8_4x1.tga");
     ByteReader r;
 
     r.init(rle_rgb);
-    test::eq(tga::test_tga(&r)!!, true);
+    test::eq(tga::test(&r)!!, true);
     r.init(rle_gray);
-    test::eq(tga::test_tga(&r)!!, true);
+    test::eq(tga::test(&r)!!, true);
 }
 
 // =========================================================================
@@ -325,36 +325,36 @@ fn void bug6_indexed_invalid_bpp24_rejected() @test
 // (`w < 0 || h < 0`), discards `io::skip` errors, and skips byte 17 (`desc`).
 // =========================================================================
 
-fn void bug7_test_tga_rejects_zero_width() @test
+fn void bug7_test_rejects_zero_width() @test
 {
     char[] data = $embed("data/bug7_pal_w0_h1.tga");
     ByteReader r;
     r.init(data);
-    test::eq(tga::test_tga(&r)!!, false);
+    test::eq(tga::test(&r)!!, false);
 }
 
-fn void bug7_test_tga_rejects_zero_height() @test
+fn void bug7_test_rejects_zero_height() @test
 {
     char[] data = $embed("data/bug7_pal_w1_h0.tga");
     ByteReader r;
     r.init(data);
-    test::eq(tga::test_tga(&r)!!, false);
+    test::eq(tga::test(&r)!!, false);
 }
 
-fn void bug7_test_tga_rejects_17b_truncated_paletted_header() @test
+fn void bug7_test_rejects_17b_truncated_paletted_header() @test
 {
     char[] data = $embed("data/bug7_pal_trunc_17b.tga");
     ByteReader r;
     r.init(data);
-    test::eq(tga::test_tga(&r)!!, false);
+    test::eq(tga::test(&r)!!, false);
 }
 
-fn void bug7_test_tga_rejects_10b_skip_bypass_header() @test
+fn void bug7_test_rejects_10b_skip_bypass_header() @test
 {
     char[] data = $embed("data/bug7_nonpal_trunc_10b_skip_bypass.tga");
     ByteReader r;
     r.init(data);
-    test::eq(tga::test_tga(&r)!!, false);
+    test::eq(tga::test(&r)!!, false);
 }
 
 // =========================================================================

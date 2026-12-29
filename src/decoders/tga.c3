@@ -12,7 +12,7 @@ excuse {
 fn Image? decode(Allocator alloc, char[] data) @inline
     => load(alloc, &&io::wrap_bytes(data));
 
-fn Image? read(Allocator alloc, String filename) @inline
+fn Image? read(Allocator alloc, String filename) @inline @private
 {
     File file = file::open(filename, "rb")!;
     defer (void) file.close();
@@ -276,7 +276,11 @@ fn bool is_tga(InStream stream) @local
     return true; /* seems to have passed everything */
 }
 
-fn bool? test_tga(InStream stream)
+<*
+ @require &stream.seek != null : "Stream has to be seekable"
+ @require &stream.cursor != null : "Stream has to support position"
+*>
+fn bool? test(InStream stream)
 {
     sz off = stream.cursor()!;
     defer (void) stream.seek(off);

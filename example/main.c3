@@ -44,7 +44,7 @@ fn int main(String[] args)
     }
 
     if (args.len == 0) usage(prog);
-    image = png::read(mem, args[0])!!;
+    image = image::load(mem, args[0])!!;
     defer image.destroy();
     current_frame = { image.data };
 
@@ -57,6 +57,13 @@ fn int main(String[] args)
     io::printfn("is_hdr        = %s", image.is_hdr);
     io::printfn("is_iphone_png = %s", image.is_iphone_png);
     io::printfn("is_animated   = %s", image.anim != null);
+
+    if (image.anim)
+    {
+        AnimationDetails details = image.anim.details();
+        io::printfn("frame_count   = %s", details.frame_count);
+        io::printfn("loop_count    = %s", details.loop_count);
+    }
 
     if (print_info) return 0;
 
@@ -249,6 +256,6 @@ fn void? grow_buffer(GfxRect bounds)
 
 fn void usage(String program) @local @noreturn
 {
-    io::eprintfn("usage: %s image", program);
+    io::eprintfn("usage: %s [-ti] image.<bmp|tga|(a)png>", program);
     os::exit(1);
 }

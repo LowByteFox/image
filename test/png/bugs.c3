@@ -40,7 +40,7 @@ fn void assert_invalid_or_large_dims(char[] data, String label) @local
 
 // =========================================================================
 // BUG-1: src/decoders/png.c3:610 has SIGNATURE[6] == 25 (0x19) instead of 26 (0x1A),
-// causing every valid PNG to fail check_header() with NOT_PNG and test_png() to return false.
+// causing every valid PNG to fail check_header() with NOT_PNG and test() to return false.
 // =========================================================================
 
 fn void bug1_valid_signature_decodes_1x1_rgb() @test
@@ -63,20 +63,20 @@ fn void bug1_valid_signature_decodes_1x1_rgb() @test
     test::eq(img.data[2], (char) 0x33);
 }
 
-fn void bug1_test_png_accepts_valid_signature_and_restores_cursor() @test
+fn void bug1_test_accepts_valid_signature_and_restores_cursor() @test
 {
     char[] data = $embed("data/bug1_valid_1x1_rgb.png");
 
     ByteReader r;
     r.init(data);
-    test::eq(png::test_png(&r)!!, true);
+    test::eq(png::test(&r)!!, true);
     test::eq(r.cursor()!!, (long) 0);
 
     char[128] prefixed;
     prefixed[4 : data.len] = data[..];
     r.init(&prefixed);
     r.seek(4)!!;
-    test::eq(png::test_png(&r)!!, true);
+    test::eq(png::test(&r)!!, true);
     test::eq(r.cursor()!!, (long) 4);
 }
 

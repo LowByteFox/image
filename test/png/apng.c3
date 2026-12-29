@@ -2,7 +2,7 @@ module test::png::apng;
 
 import std::time;
 import std::gfx::image;
-import std::gfx::image::png;
+import std::gfx::image::png @public;
 
 // =========================================================================
 // Case A: fcTL before IDAT (IDAT is both default image and frame 0)

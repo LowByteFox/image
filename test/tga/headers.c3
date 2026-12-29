@@ -2,7 +2,7 @@ module test::tga::headers;
 
 import std::io;
 import std::gfx::image;
-import std::gfx::image::tga;
+import std::gfx::image::tga @public;
 
 fn char poison_stack() @noinline @local
 {
@@ -110,7 +110,7 @@ fn void info_bitstruct_flags_zero_initialized() @test
     test::@check(img.anim == null);
 }
 
-fn void test_tga_paletted_probe_and_cursor_preservation() @test
+fn void test_paletted_probe_and_cursor_preservation() @test
 {
     char[] valid_pal = $embed("data/valid_pal8_24bpp_1x1.tga");
     char[] empty = $embed("data/empty.tga");
@@ -118,7 +118,7 @@ fn void test_tga_paletted_probe_and_cursor_preservation() @test
 
     ByteReader r;
     r.init(valid_pal);
-    test::eq(tga::test_tga(&r)!!, true);
+    test::eq(tga::test(&r)!!, true);
     test::eq(r.cursor()!!, (long) 0);
 
     // Non-zero starting cursor preserved after probe
@@ -126,15 +126,15 @@ fn void test_tga_paletted_probe_and_cursor_preservation() @test
     prefixed[4 : valid_pal.len] = valid_pal[..];
     r.init(&prefixed);
     r.seek(4)!!;
-    test::eq(tga::test_tga(&r)!!, true);
+    test::eq(tga::test(&r)!!, true);
     test::eq(r.cursor()!!, (long) 4);
 
     r.init(empty);
-    test::eq(tga::test_tga(&r)!!, false);
+    test::eq(tga::test(&r)!!, false);
     test::eq(r.cursor()!!, (long) 0);
 
     r.init(not_tga);
-    test::eq(tga::test_tga(&r)!!, false);
+    test::eq(tga::test(&r)!!, false);
     test::eq(r.cursor()!!, (long) 0);
 }
 

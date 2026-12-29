@@ -20,7 +20,7 @@ struct PngAnimation (Animation) @private {
     Info info;
     Png png;
 
-    <* ensure it's heap allocated *>
+    <* ensure it outlives *>
     InStream stream;
 
     /* state */
@@ -49,8 +49,7 @@ struct FrameControl @private {
 }
 
 fn FrameControl? parse_fctl(InStream stream, uint len, uint *expected_seq,
-    int canvas_w, int canvas_h)
-    @private
+    int canvas_w, int canvas_h) @private
 {
     if (len != 26) return CORRUPT_PNG~;
 
@@ -112,43 +111,45 @@ fn NextFrame? PngAnimation.next(&self) @dynamic
         uint want_type = (self.frame_idx == 0 && self.frame0_is_idat) ?
             png_type('I', 'D', 'A', 'T') : png_type('f', 'd', 'A', 'T');
         switch (chunk.type) {
-        case png_type('I', 'D', 'A', 'T'):
-            if (want_type != png_type('I', 'D', 'A', 'T') || state == AFTER_DATA) return CORRUPT_PNG~;
-            png.idata.append(self.alloc, png.stream, chunk.len)!;
-            state = IN_DATA;
-        case png_type('f', 'd', 'A', 'T'):
-            if (want_type != png_type('f', 'd', 'A', 'T') || state == AFTER_DATA) return CORRUPT_PNG~;
-            if (chunk.len < 4) return CORRUPT_PNG~;
-            uint seq = io::read_be_uint(png.stream)!;
-            if (seq != self.expected_seq++) return INVALID_FRAME_SEQUENCE~;
-            png.idata.append(self.alloc, png.stream, chunk.len - 4)!;
-            state = IN_DATA;
-        case png_type('a', 'c', 'T', 'L'):
-        case png_type('t', 'R', 'N', 'S'):
-            return CORRUPT_PNG~;
-        case png_type('f', 'c', 'T', 'L'):
-            if (state == WAIT_DATA) return image::INVALID_FRAME~;
-            if (self.frame_idx + 1 >= self.num_frames) return CORRUPT_PNG~;
+            case png_type('I', 'D', 'A', 'T'):
+                if (want_type != png_type('I', 'D', 'A', 'T') || state == AFTER_DATA) return CORRUPT_PNG~;
+                png.idata.append(self.alloc, png.stream, chunk.len)!;
+                state = IN_DATA;
+            case png_type('f', 'd', 'A', 'T'):
+                if (want_type != png_type('f', 'd', 'A', 'T') || state == AFTER_DATA) return CORRUPT_PNG~;
+                if (chunk.len < 4) return CORRUPT_PNG~;
 
-            self.pending_fctl = parse_fctl(png.stream, chunk.len, &self.expected_seq,
-                png.info.width, png.info.height)!;
-            self.has_pending_fctl = true;
+                uint seq = io::read_be_uint(png.stream)!;
+                if (seq != self.expected_seq++) return INVALID_FRAME_SEQUENCE~;
 
-            if (!crc.check(io::read_be_uint(original_stream))!) return image::CHECKSUM_FAILED~;
-            break LOOP;
-        case png_type('I', 'E', 'N', 'D'):
-            if (state == WAIT_DATA) return image::INVALID_FRAME~;
-            if (chunk.len != 0) return CORRUPT_PNG~;
-            if (self.frame_idx + 1 != self.num_frames) return CORRUPT_PNG~;
+                png.idata.append(self.alloc, png.stream, chunk.len - 4)!;
+                state = IN_DATA;
+            case png_type('a', 'c', 'T', 'L'):
+            case png_type('t', 'R', 'N', 'S'):
+                return CORRUPT_PNG~;
+            case png_type('f', 'c', 'T', 'L'):
+                if (state == WAIT_DATA) return image::INVALID_FRAME~;
+                if (self.frame_idx + 1 >= self.num_frames) return CORRUPT_PNG~;
 
-            if (!crc.check(io::read_be_uint(original_stream))!) return image::CHECKSUM_FAILED~;
-            break LOOP;
-        default:
-            if ((chunk.type & (1u << 29)) == 0) return UNKNOWN_PNG_CHUNK~;
+                self.pending_fctl = parse_fctl(png.stream, chunk.len, &self.expected_seq,
+                        png.info.width, png.info.height)!;
+                self.has_pending_fctl = true;
 
-            if (state == IN_DATA) state = AFTER_DATA;
-            image::fast_skip(png.stream, chunk.len)!;
-            break;
+                if (!crc.check(io::read_be_uint(original_stream))!) return image::CHECKSUM_FAILED~;
+                break LOOP;
+            case png_type('I', 'E', 'N', 'D'):
+                if (state == WAIT_DATA) return image::INVALID_FRAME~;
+                if (chunk.len != 0) return CORRUPT_PNG~;
+                if (self.frame_idx + 1 != self.num_frames) return CORRUPT_PNG~;
+
+                if (!crc.check(io::read_be_uint(original_stream))!) return image::CHECKSUM_FAILED~;
+                break LOOP;
+            default:
+                if ((chunk.type & (1u << 29)) == 0) return UNKNOWN_PNG_CHUNK~;
+
+                if (state == IN_DATA) state = AFTER_DATA;
+                image::fast_skip(png.stream, chunk.len)!;
+                break;
         }
 
         if (!crc.check(io::read_be_uint(original_stream))!) return image::CHECKSUM_FAILED~;
@@ -156,7 +157,7 @@ fn NextFrame? PngAnimation.next(&self) @dynamic
 
     decode_frame(png, self.alloc, (int) cur.w, (int) cur.h)!;
     defer catch {
-        if (png.out) 
+        if (png.out)
         {
             alloc::free(self.alloc, png.out);
             png.out = {};
@@ -164,34 +165,33 @@ fn NextFrame? PngAnimation.next(&self) @dynamic
     }
 
 
-	sz bpp = (sz) self.info.channel.pixel_sz * self.info.depth.bytes;
-	sz dst_stride = (sz) self.info.width * bpp;
-	sz src_stride = (sz) cur.w * bpp;
+    sz bpp = (sz) self.info.channel.pixel_sz * self.info.depth.bytes;
+    sz dst_stride = (sz) self.info.width * bpp;
+    sz src_stride = (sz) cur.w * bpp;
 
     if (self.has_prev)
     {
         switch (self.prev_fctl.dispose_op){ 
-        case NONE:
-            break;
-        case BACKGROUND:
-            for (uint row = 0; row < self.prev_fctl.h; row++) {
-                sz off = ((sz) self.prev_fctl.y + row) * dst_stride + (sz) self.prev_fctl.x * bpp;
-                mem::clear(self.canvas.ptr + off, (sz) self.prev_fctl.w * bpp);
-            }
-        case PREVIOUS:
-            for (uint row = 0; row < self.prev_fctl.h; row++) {
-                sz off = ((sz) self.prev_fctl.y + row) * dst_stride + (sz) self.prev_fctl.x * bpp;
-                mem::copy(self.canvas.ptr + off, self.prev_backup.ptr + off, (sz) self.prev_fctl.w * bpp);
-            }
+            case NONE:
+                break;
+            case BACKGROUND:
+                for (uint row = 0; row < self.prev_fctl.h; row++) {
+                    sz off = ((sz) self.prev_fctl.y + row) * dst_stride + (sz) self.prev_fctl.x * bpp;
+                    mem::clear(self.canvas.ptr + off, (sz) self.prev_fctl.w * bpp);
+                }
+            case PREVIOUS:
+                for (uint row = 0; row < self.prev_fctl.h; row++) {
+                    sz off = ((sz) self.prev_fctl.y + row) * dst_stride + (sz) self.prev_fctl.x * bpp;
+                    mem::copy(self.canvas.ptr + off, self.prev_backup.ptr + off, (sz) self.prev_fctl.w * bpp);
+                }
         }
     }
 
     /* Per APNG spec: DISPOSE_OP_PREVIOUS on frame 0 acts as DISPOSE_OP_BACKGROUND */
-    if (self.frame_idx == 0 && cur.dispose_op == PREVIOUS) {
-        cur.dispose_op = BACKGROUND;
-    }
+    if (self.frame_idx == 0 && cur.dispose_op == PREVIOUS) cur.dispose_op = BACKGROUND;
 
-    if (cur.dispose_op == PREVIOUS) {
+    if (cur.dispose_op == PREVIOUS)
+    {
         if (!self.prev_backup)
         {
             self.prev_backup = alloc::new_array_try(self.alloc, char, self.canvas.len)!;
@@ -204,26 +204,27 @@ fn NextFrame? PngAnimation.next(&self) @dynamic
     }
 
     bool has_alpha = self.info.channel == GRAY_ALPHA || self.info.channel == RGBA;
-	for (uint row = 0; row < cur.h; row++) {
+    for (uint row = 0; row < cur.h; row++)
+    {
         char *dst_row = self.canvas.ptr + ((sz) cur.y + row) * dst_stride + (sz) cur.x * bpp;
         char *src_row = self.png.out.ptr + row * src_stride;
 
         if (cur.blend_op == OVER && has_alpha) {
             if (self.info.depth == U16) {
-                blend_over_u16((ushort*) dst_row, (ushort*) src_row, cur.w, self.info.channel.pixel_sz);
+                blend_over{ushort}((ushort*) dst_row, (ushort*) src_row, cur.w, self.info.channel.pixel_sz);
             } else {
-                blend_over_u8(dst_row, src_row, cur.w, self.info.channel.pixel_sz);
+                blend_over{char}(dst_row, src_row, cur.w, self.info.channel.pixel_sz);
             }
         } else {
             mem::copy(dst_row, src_row, src_stride);
         }
-	}
-    
-    alloc::free(self.alloc, self.png.out);
-	self.png.out = {};
+    }
 
-	ulong den = cur.delay_den ? cur.delay_den : 100;
-	Duration show_for = time::us((long) cur.delay_num * 1_000_000 / (long) den);
+    alloc::free(self.alloc, self.png.out);
+    self.png.out = {};
+
+    ulong den = cur.delay_den ? cur.delay_den : 100;
+    Duration show_for = time::us((long) cur.delay_num * 1_000_000 / (long) den);
 
     self.prev_fctl = cur;
     self.has_prev = true;
@@ -269,52 +270,34 @@ fn void PngAnimation.destroy(&self) @dynamic
 fn AnimationDetails PngAnimation.details(&self) @dynamic
     => { (int) self.num_frames, (int) self.num_plays };
 
-fn void blend_over_u8(char *dst, char *src, uint w, int pixel_sz) @local
+fn void blend_over(Type *dst, Type *src, uint w, int pixel_sz) <Type> @local
 {
+    var $Temp = uint;
+    $if Type == ushort:
+        $Temp = ulong;
+    $endif
+
     int color_ch = pixel_sz - 1;
     for (uint x = 0; x < w; x++, dst += pixel_sz, src += pixel_sz)
     {
-        uint sa = src[color_ch];
+        $Temp sa = src[color_ch];
         if (sa == 0) continue;
 
-        uint da = dst[color_ch];
-        if (sa == 255 || da == 0)
+        $Temp da = dst[color_ch];
+        if (sa == Type::max || da == 0)
         {
-            mem::copy(dst, src, pixel_sz);
+            mem::copy(dst, src, (sz) pixel_sz * Type::size);
             continue;
         }
 
-        uint t = da * (255 - sa);
-        uint out_a_scaled = sa * 255 + t; // exact 255^2 * alpha_out
+        $Temp t = da * (Type::max - sa);
+        $Temp out_a_scaled = sa * Type::max + t;
+
         for (int c = 0; c < color_ch; c++)
         {
-            dst[c] = (char) (((uint) src[c] * 255 * sa + (uint) dst[c] * t + out_a_scaled / 2) / out_a_scaled);
-        }
-        dst[color_ch] = (char) ((out_a_scaled + 127) / 255);
-    }
-}
-
-fn void blend_over_u16(ushort *dst, ushort *src, uint w, int pixel_sz) @local
-{
-    int color_ch = pixel_sz - 1;
-    for (uint x = 0; x < w; x++, dst += pixel_sz, src += pixel_sz)
-    {
-        ulong sa = src[color_ch];
-        if (sa == 0) continue;
-
-        ulong da = dst[color_ch];
-        if (sa == 65535 || da == 0)
-        {
-            mem::copy(dst, src, (sz) pixel_sz * 2);
-            continue;
+            dst[c] = (Type) ((($Temp) src[c] * Type::max * sa + ($Temp) dst[c] * t + out_a_scaled / 2) / out_a_scaled);
         }
 
-        ulong t = da * (65535 - sa);
-        ulong out_a_scaled = sa * 65535 + t;
-        for (int c = 0; c < color_ch; c++)
-        {
-            dst[c] = (ushort) (((ulong) src[c] * 65535 * sa + (ulong) dst[c] * t + out_a_scaled / 2) / out_a_scaled);
-        }
-        dst[color_ch] = (ushort) ((out_a_scaled + 32767) / 65535);
+        dst[color_ch] = (Type) ((out_a_scaled + (Type::max / 2)) / Type::max);
     }
 }

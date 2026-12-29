@@ -2,7 +2,7 @@ module test::png::headers;
 
 import std::io;
 import std::gfx::image;
-import std::gfx::image::png;
+import std::gfx::image::png @public;
 
 fn void empty_input_returns_not_png() @test
 {
@@ -94,7 +94,7 @@ fn void missing_idat_returns_corrupt_png() @test
     test::@error(png::decode(mem, data), png::CORRUPT_PNG);
 }
 
-fn void test_png_probe_and_cursor_preservation() @test
+fn void test_probe_and_cursor_preservation() @test
 {
     char[] valid = $embed("data/hdr_valid_1x1_rgb.png");
     char[] empty = $embed("data/hdr_empty.png");
@@ -104,7 +104,7 @@ fn void test_png_probe_and_cursor_preservation() @test
 
     ByteReader r;
     r.init(valid);
-    test::eq(png::test_png(&r)!!, true);
+    test::eq(png::test(&r)!!, true);
     test::eq(r.cursor()!!, (long) 0);
 
     // Non-zero starting cursor preserved after probe
@@ -112,23 +112,23 @@ fn void test_png_probe_and_cursor_preservation() @test
     prefixed[4 : valid.len] = valid[..];
     r.init(&prefixed);
     r.seek(4)!!;
-    test::eq(png::test_png(&r)!!, true);
+    test::eq(png::test(&r)!!, true);
     test::eq(r.cursor()!!, (long) 4);
 
     r.init(empty);
-    test::eq(png::test_png(&r)!!, false);
+    test::eq(png::test(&r)!!, false);
     test::eq(r.cursor()!!, (long) 0);
 
     r.init(trunc7);
-    test::eq(png::test_png(&r)!!, false);
+    test::eq(png::test(&r)!!, false);
     test::eq(r.cursor()!!, (long) 0);
 
     r.init(bad19);
-    test::eq(png::test_png(&r)!!, false);
+    test::eq(png::test(&r)!!, false);
     test::eq(r.cursor()!!, (long) 0);
 
     r.init(bad_ascii);
-    test::eq(png::test_png(&r)!!, false);
+    test::eq(png::test(&r)!!, false);
     test::eq(r.cursor()!!, (long) 0);
 }
 

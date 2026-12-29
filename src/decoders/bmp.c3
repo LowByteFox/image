@@ -13,7 +13,7 @@ excuse {
 fn Image? decode(Allocator alloc, char[] data) @inline
     => load(alloc, &&io::wrap_bytes(data));
 
-fn Image? read(Allocator alloc, String filename) @inline
+fn Image? read(Allocator alloc, String filename) @inline @private
 {
     File file = file::open(filename, "rb")!;
     defer (void) file.close();
@@ -256,10 +256,13 @@ fn bool is_bmp(InStream stream) @local
     return size == 12 || size == 40 || size == 56 || size == 108 || size == 124;
 }
 
-fn bool? test_bmp(InStream stream)
+<*
+ @require &stream.seek != null : "Stream has to be seekable"
+ @require &stream.cursor != null : "Stream has to support position"
+*>
+fn bool? test(InStream stream)
 {
     sz off = stream.cursor()!;
-    /* XXX: maybe actually check this? */
     defer (void) stream.seek(off);
 
     return is_bmp(stream);

@@ -40,7 +40,7 @@ fn Image? decode(Allocator alloc, char[] data) @inline
     return res;
 }
 
-fn Image? read(Allocator alloc, String filename) @inline
+fn Image? read(Allocator alloc, String filename) @inline @private
 {
     File *file = alloc::new_try(alloc, File)!;
     defer catch alloc::free(alloc, file);
@@ -232,11 +232,6 @@ fn void? parse(PngAnimation *anim, Allocator alloc) @local
 
             png.pal_len = chunk.len / 3;
 
-            /* Why does stb_image have this?
-             * now that I think about it, int / int will "perform" floor():
-             * pl = 5 / 3   -> 1
-             * pl * 3 != 5  -> true
-             */
             if (png.pal_len * 3 != chunk.len) return INVALID_PLTE~;
 
             for (uint i = 0; i < png.pal_len; i++)
@@ -301,8 +296,10 @@ fn void? parse(PngAnimation *anim, Allocator alloc) @local
         case png_type('a', 'c', 'T', 'L'):
             if (chunk.len != 8) return CORRUPT_PNG~;
             if (first || seen_idat || anim.is_apng) return CORRUPT_PNG~;
+
             anim.num_frames = io::read_be_uint(png.stream)!;
             if (anim.num_frames == 0) return CORRUPT_PNG~;
+
             anim.num_plays = io::read_be_uint(png.stream)!;
             anim.is_apng = true;
         case png_type('f', 'c', 'T', 'L'):
@@ -365,10 +362,11 @@ fn void? decode_frame(Png *png, Allocator alloc, int w, int h) @private
 
     if (png.has_trans) {
         png.info.channel = (Channel) (png.raw_channel.ordinal + 1);
+
         if (png.depth == 16) {
-            compute_transparency16(png, alloc, png.tc16, w, h)!;
+            compute_transparency{ushort}(png, alloc, png.tc16, w, h)!;
         } else {
-            compute_transparency(png, alloc, png.tc, w, h)!;
+            compute_transparency{char}(png, alloc, png.tc, w, h)!;
         }
     } else {
         png.info.channel = png.raw_channel;
@@ -409,7 +407,6 @@ fn void? ZlibBuffer.append(&self, Allocator alloc, InStream stream, uint n)
     if (self.len + n > self.data.len) {
         uint cap = self.data.len ? (uint) self.data.len : math::max(n, 4096u);
         while (self.len + n > cap) {
-            if (cap > int::max / 2) return IDAT_LARGE_DATA~;
             cap *= 2;
         }
         self.data = alloc::realloc_array_try(alloc, self.data, char, cap)!;
@@ -453,13 +450,13 @@ fn void de_iphone(Png *png, int w, int h) @local
     }
 }
 
-fn void? compute_transparency(Png *png, Allocator alloc, char[3] tc, int w,
-    int h) @local
+fn void? compute_transparency(Png *png, Allocator alloc, Type[3] tc, int w,
+    int h) <Type> @local
 {
     sz pixel_count = (sz) w * h;
-    char[] expanded = alloc::new_array_try(alloc, char, pixel_count * png.info.channel.pixel_sz)!;
-    char *src = png.out.ptr;
-    char *dst = expanded.ptr;
+    char[] expanded = alloc::new_array_try(alloc, char, pixel_count * png.info.channel.pixel_sz * Type::size)!;
+    Type *src = (Type*) png.out.ptr;
+    Type *dst = (Type*) expanded.ptr;
 
     assert(png.info.channel == GRAY_ALPHA || png.info.channel == RGBA);
 
@@ -467,7 +464,7 @@ fn void? compute_transparency(Png *png, Allocator alloc, char[3] tc, int w,
         for (sz i = 0; i < pixel_count; i++)
         {
             dst[0] = src[0];
-            dst[1] = (src[0] == tc[0]) ? 0 : 255;
+            dst[1] = (src[0] == tc[0]) ? 0 : Type::max;
             src += 1;
             dst += 2;
         }
@@ -477,41 +474,7 @@ fn void? compute_transparency(Png *png, Allocator alloc, char[3] tc, int w,
             dst[0] = src[0];
             dst[1] = src[1];
             dst[2] = src[2];
-            dst[3] = (src[0] == tc[0] && src[1] == tc[1] && src[2] == tc[2]) ? 0 : 255;
-            src += 3;
-            dst += 4;
-        }
-    }
-
-    alloc::free(alloc, png.out);
-    png.out = expanded;
-}
-
-fn void? compute_transparency16(Png *png, Allocator alloc, ushort[3] tc, int w,
-    int h) @local
-{
-    sz pixel_count = (sz) w * h;
-    char[] expanded = alloc::new_array_try(alloc, char, pixel_count * png.info.channel.pixel_sz * 2)!;
-    ushort *src = (ushort*) png.out.ptr;
-    ushort *dst = (ushort*) expanded.ptr;
-
-    assert(png.info.channel == GRAY_ALPHA || png.info.channel == RGBA);
-
-    if (png.info.channel == GRAY_ALPHA) {
-        for (sz i = 0; i < pixel_count; i++)
-        {
-            dst[0] = src[0];
-            dst[1] = (src[0] == tc[0]) ? 0 : 65535;
-            src += 1;
-            dst += 2;
-        }
-    } else {
-        for (sz i = 0; i < pixel_count; i++)
-        {
-            dst[0] = src[0];
-            dst[1] = src[1];
-            dst[2] = src[2];
-            dst[3] = (src[0] == tc[0] && src[1] == tc[1] && src[2] == tc[2]) ? 0 : 65535;
+            dst[3] = (src[0] == tc[0] && src[1] == tc[1] && src[2] == tc[2]) ? 0 : Type::max;
             src += 3;
             dst += 4;
         }
@@ -534,24 +497,17 @@ fn void? expand_png_palette(Png *png, Allocator alloc, char *palette, uint len,
     p = p2.ptr;
     temp_out = p2;
 
-    if (png.info.channel == RGB) {
-        for (uint i = 0; i < pixel_count; i++)
-        {
-            if (orig[i] >= len) return CORRUPT_PNG~;
-            int n = (int) orig[i] * 4;
-            p[0] = palette[n];
-            p[1] = palette[n + 1];
-            p[2] = palette[n + 2];
+    for (uint i = 0; i < pixel_count; i++)
+    {
+        if (orig[i] >= len) return CORRUPT_PNG~;
+        int n = (int) orig[i] * 4;
+
+        p[0] = palette[n];
+        p[1] = palette[n + 1];
+        p[2] = palette[n + 2];
+        if (png.info.channel == RGB) {
             p += 3;
-        }
-    } else {
-        for (uint i = 0; i < pixel_count; i++)
-        {
-            if (orig[i] >= len) return CORRUPT_PNG~;
-            int n = (int) orig[i] * 4;
-            p[0] = palette[n];
-            p[1] = palette[n + 1];
-            p[2] = palette[n + 2];
+        } else {
             p[3] = palette[n + 3];
             p += 4;
         }
@@ -832,7 +788,7 @@ macro uint png_type(uint a, uint b, uint c, uint d) @private =>
 
 const char[] SIGNATURE = { 137, 80, 78, 71, 13, 10, 26, 10 };
 
-fn bool? test_png(InStream stream)
+fn bool? test(InStream stream)
 {
     sz off = stream.cursor()!;
     defer (void) stream.seek(off);
