@@ -1,7 +1,7 @@
 module test::png::filters;
 
 import std::gfx::image;
-import std::gfx::image::png;
+import std::gfx::image::png @public;
 
 fn void verify_row0_rgb(char[] data) @local
 {

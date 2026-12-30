@@ -1,7 +1,7 @@
 module test::png::color_depth;
 
 import std::gfx::image;
-import std::gfx::image::png;
+import std::gfx::image::png @public;
 
 // =========================================================================
 // Invalid depths & color types

@@ -4,6 +4,7 @@ module std::gfx::image;
 import std::gfx::image::bmp @public;
 import std::gfx::image::tga @public;
 import std::gfx::image::png @public;
+import std::gfx::image::gif @public;
 
 import std::io;
 
@@ -68,6 +69,7 @@ fn Image? load_from_stream(Allocator allocator, InStream stream,
     if (bmp::test(stream) ?? false) return bmp::load(allocator, stream);
     if (tga::test(stream) ?? false) return tga::load(allocator, stream);
     if (png::test(stream) ?? false) return png::load(allocator, stream, internally_owned);
+    if (gif::test(stream) ?? false) return gif::load(allocator, stream, internally_owned);
 
     return NO_DECODER~;
 }

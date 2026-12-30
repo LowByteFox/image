@@ -2,7 +2,7 @@ module test::tga::bugs;
 
 import std::io;
 import std::gfx::image;
-import std::gfx::image::tga;
+import std::gfx::image::tga @public;
 
 fn void assert_decode_rejected(char[] data, String label) @local
 {

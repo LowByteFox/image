@@ -2,7 +2,7 @@ module test::bmp::stride_padding;
 
 import std::io;
 import std::gfx::image;
-import std::gfx::image::bmp;
+import std::gfx::image::bmp @public;
 
 fn void assert_24bpp_pattern(char[] data, int w, int h) @local
 {

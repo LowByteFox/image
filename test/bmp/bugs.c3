@@ -2,7 +2,7 @@ module test::bmp::bugs;
 
 import std::io;
 import std::gfx::image;
-import std::gfx::image::bmp;
+import std::gfx::image::bmp @public;
 
 fn void assert_decode_rejected(char[] data, String label) @local
 {

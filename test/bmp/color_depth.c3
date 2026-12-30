@@ -2,7 +2,7 @@ module test::bmp::color_depth;
 
 import std::io;
 import std::gfx::image;
-import std::gfx::image::bmp;
+import std::gfx::image::bmp @public;
 
 // --- Palette boundaries ---
 

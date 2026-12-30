@@ -1,7 +1,7 @@
 module test::png::dimensions;
 
 import std::gfx::image;
-import std::gfx::image::png;
+import std::gfx::image::png @public;
 
 fn void zero_width_rejected() @test
 {

@@ -41,7 +41,8 @@ enum Type : char {
     UNKNOWN,
     BMP,
     TGA,
-    PNG
+    PNG,
+    GIF
 }
 
 struct Info {

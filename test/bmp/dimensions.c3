@@ -1,7 +1,7 @@
 module test::bmp::dimensions;
 
 import std::gfx::image;
-import std::gfx::image::bmp;
+import std::gfx::image::bmp @public;
 
 fn void zero_width_rejected() @test
 {

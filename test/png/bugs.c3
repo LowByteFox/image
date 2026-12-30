@@ -2,7 +2,7 @@ module test::png::bugs;
 
 import std::io;
 import std::gfx::image;
-import std::gfx::image::png;
+import std::gfx::image::png @public;
 
 fn void assert_rejected_after_header(char[] data, String label) @local
 {

@@ -9,7 +9,7 @@ excuse {
     UNSUPPORTED_CHANNEL,
 }
 
-fn Image? decode(Allocator alloc, char[] data) @inline
+fn Image? decode(Allocator alloc, char[] data) @inline @private
     => load(alloc, &&io::wrap_bytes(data));
 
 fn Image? read(Allocator alloc, String filename) @inline @private

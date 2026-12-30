@@ -77,8 +77,8 @@ fn int main(String[] args)
     })!!;
     defer win.destroy();
 
-    win.set_repaint_callback(fn (w, _r) {
-        if (bgsurface.data) w.blit_surface(&bgsurface);
+    win.set_repaint_callback(fn (w, r) {
+        if (bgsurface.data) w.blit_surface_rect(&bgsurface, r);
     });
 
     Clock clock = clock::now();
@@ -132,7 +132,7 @@ fn int main(String[] args)
                 }
             }
             /* copy image */
-            win.blit_surface(&bgsurface);
+            win.blit_surface_rect(&bgsurface, { 0, 0, image.width, image.height });
             dirty = false;
         }
 
@@ -244,12 +244,13 @@ fn void? grow_buffer(GfxRect bounds)
     int h = math::next_power_of_2(bounds.height);
 
     if (w != bgsurface.size.x || h != bgsurface.size.y) {
-        if (bgbuffer) free(bgbuffer);
-
-        bgbuffer = mem::new_array(char[<4>], (sz) w * h);
-
         bgsurface.release();
-        bgsurface.init(bgbuffer.ptr, w, h, RGBA8, win)!;
+        bgsurface.init(null, w, h, RGBA8, win)!;
+        bgbuffer = ((char[<4>]*) bgsurface.native.buffer)[:w * h];
+        bgsurface.data = bgbuffer.ptr;
+        mem::set(bgbuffer.ptr, 0, bgbuffer.len * 4);
+
+        win.blit_surface(&bgsurface);
         dirty = true;
     }
 }

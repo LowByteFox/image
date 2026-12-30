@@ -1,7 +1,7 @@
 module test::png::interlace;
 
 import std::gfx::image;
-import std::gfx::image::png;
+import std::gfx::image::png @public;
 
 fn void adam7_1x1_rgb_single_pass() @test
 {

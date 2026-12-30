@@ -2,7 +2,7 @@ module test::tga::color_depth;
 
 import std::io;
 import std::gfx::image;
-import std::gfx::image::tga;
+import std::gfx::image::tga @public;
 
 // --- Uncompressed grayscale & true-color ---
 

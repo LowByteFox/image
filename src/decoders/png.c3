@@ -24,10 +24,7 @@ excuse {
     INVALID_FRAME_SEQUENCE
 }
 
-<*
- Parameter `data` must outlive `Image`
-*>
-fn Image? decode(Allocator alloc, char[] data) @inline
+fn Image? decode(Allocator alloc, char[] data) @inline @private
 {
     ByteReader *reader = alloc::new_try(alloc, ByteReader)!;
     defer catch alloc::free(alloc, reader);

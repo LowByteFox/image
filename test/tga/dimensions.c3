@@ -1,7 +1,7 @@
 module test::tga::dimensions;
 
 import std::gfx::image;
-import std::gfx::image::tga;
+import std::gfx::image::tga @public;
 
 fn void zero_width_rejected() @test
 {
