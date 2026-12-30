@@ -46,7 +46,7 @@ fn int main(String[] args)
     if (args.len == 0) usage(prog);
     image = image::load(mem, args[0])!!;
     defer image.destroy();
-    current_frame = { image.data };
+    current_frame = (Frame) image.data;
 
     io::printfn("Image Info:");
     io::printfn("type          = %s", image.type);
@@ -97,35 +97,49 @@ fn int main(String[] args)
                 for (int x = 0; x < image.info.width; x++) {
                     int idx = (y * image.info.width) + x;
 
-                    switch (image.info.channel) {
+                    switch (image.channel) {
                     case GRAY:
+                        Gray8[] gray8 = pixels.as(Gray8);
                         draw_pixel(x, y, {
-                            pixels.gray8[idx],
-                            pixels.gray8[idx],
-                            pixels.gray8[idx],
+                            gray8[idx],
+                            gray8[idx],
+                            gray8[idx],
                             0xFF,
                         });
                     case GRAY_ALPHA:
+                        GrayAlpha8[] gray_alpha8 = pixels.as(GrayAlpha8);
                         draw_pixel(x, y, {
-                            pixels.gray_alpha8[idx][0],
-                            pixels.gray_alpha8[idx][0],
-                            pixels.gray_alpha8[idx][0],
-                            pixels.gray_alpha8[idx][1],
+                            gray_alpha8[idx][0],
+                            gray_alpha8[idx][0],
+                            gray_alpha8[idx][0],
+                            gray_alpha8[idx][1],
                         });
                     case RGB:
+                        Rgb8[] rgb8 = pixels.as(Rgb8);
                         draw_pixel(x, y, {
-                            pixels.rgb8[idx][0],
-                            pixels.rgb8[idx][1],
-                            pixels.rgb8[idx][2],
+                            rgb8[idx][0],
+                            rgb8[idx][1],
+                            rgb8[idx][2],
                             0xFF,
                         });
                     case RGBA:
-                        draw_pixel(x, y, {
-                            pixels.rgba8[idx][0],
-                            pixels.rgba8[idx][1],
-                            pixels.rgba8[idx][2],
-                            pixels.rgba8[idx][3],
-                        });
+                        if (image.depth == U8) {
+                            Rgba8[] rgba8 = pixels.as(Rgba8);
+                            draw_pixel(x, y, {
+                                rgba8[idx][0],
+                                rgba8[idx][1],
+                                rgba8[idx][2],
+                                rgba8[idx][3],
+                            });
+                        } else if (image.depth == U16) {
+                            Rgba16[] rgba16 = pixels.as(Rgba16);
+                            draw_pixel(x, y, {
+                                (char) (rgba16[idx][0] & 0xFF),
+                                (char) (rgba16[idx][1] & 0xFF),
+                                (char) (rgba16[idx][2] & 0xFF),
+                                (char) (rgba16[idx][3] & 0xFF),
+                            });
+                        }
                     default:
                         break;
                     }
@@ -257,6 +271,6 @@ fn void? grow_buffer(GfxRect bounds)
 
 fn void usage(String program) @local @noreturn
 {
-    io::eprintfn("usage: %s [-ti] image.<bmp|tga|(a)png>", program);
+    io::eprintfn("usage: %s [-ti] image.<bmp|tga|(a)png|gif|ff>", program);
     os::exit(1);
 }

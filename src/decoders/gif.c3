@@ -66,7 +66,7 @@ fn Image? load(Allocator alloc, InStream stream, bool is_owned = false) @private
     image.height = gif.h;
     image.depth = U8;
     image.type = GIF;
-    image.data = gif.out;
+    image.data = (Frame) gif.out;
 
     if (extra_frames > 0)
     {
@@ -607,7 +607,7 @@ fn NextFrame? GifAnimation.next(&self) @dynamic
     self.frame_idx++;
 
     return {
-        .frame = { .raw = self.gif.out },
+        .frame = (Frame) self.gif.out,
         .show_for = time::ms(self.gif.delay),
     };
 }

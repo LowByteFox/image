@@ -42,24 +42,24 @@ fn void case_a_2frames_rgba_playback_and_reset() @test
 
         NextFrame f0 = img.anim.next()!!;
         test::eq(f0.show_for, time::ms(100));
-        test::eq(f0.frame.raw.len, 16);
+        test::eq(f0.frame.len, 16);
         for (int i = 0; i < 4; i++)
         {
-            test::eq(f0.frame.rgba8[i][0], (char) 255);
-            test::eq(f0.frame.rgba8[i][1], (char) 0);
-            test::eq(f0.frame.rgba8[i][2], (char) 0);
-            test::eq(f0.frame.rgba8[i][3], (char) 255);
+            test::eq(f0.frame.as(Rgba8)[i][0], (char) 255);
+            test::eq(f0.frame.as(Rgba8)[i][1], (char) 0);
+            test::eq(f0.frame.as(Rgba8)[i][2], (char) 0);
+            test::eq(f0.frame.as(Rgba8)[i][3], (char) 255);
         }
 
         NextFrame f1 = img.anim.next()!!;
         test::eq(f1.show_for, time::ms(50));
-        test::eq(f1.frame.raw.len, 16);
+        test::eq(f1.frame.len, 16);
         for (int i = 0; i < 4; i++)
         {
-            test::eq(f1.frame.rgba8[i][0], (char) 0);
-            test::eq(f1.frame.rgba8[i][1], (char) 0);
-            test::eq(f1.frame.rgba8[i][2], (char) 255);
-            test::eq(f1.frame.rgba8[i][3], (char) 128);
+            test::eq(f1.frame.as(Rgba8)[i][0], (char) 0);
+            test::eq(f1.frame.as(Rgba8)[i][1], (char) 0);
+            test::eq(f1.frame.as(Rgba8)[i][2], (char) 255);
+            test::eq(f1.frame.as(Rgba8)[i][3], (char) 128);
         }
 
         test::@error(img.anim.next(), image::NO_MORE_FRAMES);
@@ -80,21 +80,21 @@ fn void case_a_1frame_rgb_and_zero_delay_den_defaults_to_100() @test
     NextFrame f0 = img.anim.next()!!;
     // delay_num=25, delay_den=0 -> 25/100s = 250ms
     test::eq(f0.show_for, time::ms(250));
-    test::eq(f0.frame.raw.len, 6);
-    test::eq(f0.frame.raw[0], (char) 0x11);
-    test::eq(f0.frame.raw[1], (char) 0x22);
-    test::eq(f0.frame.raw[2], (char) 0x33);
-    test::eq(f0.frame.raw[3], (char) 0xAA);
-    test::eq(f0.frame.raw[4], (char) 0xBB);
-    test::eq(f0.frame.raw[5], (char) 0xCC);
+    test::eq(f0.frame.len, 6);
+    test::eq(f0.frame[0], (char) 0x11);
+    test::eq(f0.frame[1], (char) 0x22);
+    test::eq(f0.frame[2], (char) 0x33);
+    test::eq(f0.frame[3], (char) 0xAA);
+    test::eq(f0.frame[4], (char) 0xBB);
+    test::eq(f0.frame[5], (char) 0xCC);
 
     test::@error(img.anim.next(), image::NO_MORE_FRAMES);
 
     // Reset replays the single frame
     img.anim.reset()!!;
     NextFrame replay = img.anim.next()!!;
-    test::eq(replay.frame.raw[0], (char) 0x11);
-    test::eq(replay.frame.raw[5], (char) 0xCC);
+    test::eq(replay.frame[0], (char) 0x11);
+    test::eq(replay.frame[5], (char) 0xCC);
     test::@error(img.anim.next(), image::NO_MORE_FRAMES);
 }
 
@@ -123,22 +123,22 @@ fn void case_b_fallback_idat_excluded_from_animation() @test
         // Frame 0: Green, 1/4s = 250ms
         NextFrame f0 = img.anim.next()!!;
         test::eq(f0.show_for, time::ms(250));
-        test::eq(f0.frame.rgb8[0][0], (char) 0);
-        test::eq(f0.frame.rgb8[0][1], (char) 255);
-        test::eq(f0.frame.rgb8[0][2], (char) 0);
-        test::eq(f0.frame.rgb8[1][0], (char) 0);
-        test::eq(f0.frame.rgb8[1][1], (char) 255);
-        test::eq(f0.frame.rgb8[1][2], (char) 0);
+        test::eq(f0.frame.as(Rgb8)[0][0], (char) 0);
+        test::eq(f0.frame.as(Rgb8)[0][1], (char) 255);
+        test::eq(f0.frame.as(Rgb8)[0][2], (char) 0);
+        test::eq(f0.frame.as(Rgb8)[1][0], (char) 0);
+        test::eq(f0.frame.as(Rgb8)[1][1], (char) 255);
+        test::eq(f0.frame.as(Rgb8)[1][2], (char) 0);
 
         // Frame 1: Yellow, 0/100s = 0us
         NextFrame f1 = img.anim.next()!!;
         test::eq(f1.show_for, time::us(0));
-        test::eq(f1.frame.rgb8[0][0], (char) 255);
-        test::eq(f1.frame.rgb8[0][1], (char) 255);
-        test::eq(f1.frame.rgb8[0][2], (char) 0);
-        test::eq(f1.frame.rgb8[1][0], (char) 255);
-        test::eq(f1.frame.rgb8[1][1], (char) 255);
-        test::eq(f1.frame.rgb8[1][2], (char) 0);
+        test::eq(f1.frame.as(Rgb8)[0][0], (char) 255);
+        test::eq(f1.frame.as(Rgb8)[0][1], (char) 255);
+        test::eq(f1.frame.as(Rgb8)[0][2], (char) 0);
+        test::eq(f1.frame.as(Rgb8)[1][0], (char) 255);
+        test::eq(f1.frame.as(Rgb8)[1][1], (char) 255);
+        test::eq(f1.frame.as(Rgb8)[1][2], (char) 0);
 
         test::@error(img.anim.next(), image::NO_MORE_FRAMES);
     }
@@ -156,7 +156,7 @@ fn void subrect_offset_overwrites_only_target_region() @test
 
     test::@check(img.anim != null);
     NextFrame f0 = img.anim.next()!!;
-    test::eq(f0.frame.raw.len, 3 * 3 * 4);
+    test::eq(f0.frame.len, 3 * 3 * 4);
 
     // Frame 1: 1x2 at (1, 1) -> updates (1,1)=Red and (1,2)=Green; other 7 stay (0x10,0x20,0x30,0xFF)
     NextFrame f1 = img.anim.next()!!;
@@ -164,7 +164,7 @@ fn void subrect_offset_overwrites_only_target_region() @test
     {
         for (int x = 0; x < 3; x++)
         {
-            char[<4>] px = f1.frame.rgba8[y * 3 + x];
+            char[<4>] px = f1.frame.as(Rgba8)[y * 3 + x];
             if (x == 1 && y == 1) {
                 test::eq(px[0], (char) 0xFF); test::eq(px[1], (char) 0x00);
                 test::eq(px[2], (char) 0x00); test::eq(px[3], (char) 0xFF);
@@ -188,17 +188,17 @@ fn void multi_fdat_split_and_interleaved_ancillary_chunks() @test
     test::@check(img.anim != null);
     NextFrame f0 = img.anim.next()!!;
     test::eq(f0.show_for, time::ms(50));
-    test::eq(f0.frame.rgba8[0][0], (char) 255);
-    test::eq(f0.frame.rgba8[0][2], (char) 0);
+    test::eq(f0.frame.as(Rgba8)[0][0], (char) 255);
+    test::eq(f0.frame.as(Rgba8)[0][2], (char) 0);
 
     NextFrame f1 = img.anim.next()!!;
     test::eq(f1.show_for, time::ms(100));
     for (int i = 0; i < 4; i++)
     {
-        test::eq(f1.frame.rgba8[i][0], (char) 0);
-        test::eq(f1.frame.rgba8[i][1], (char) 0);
-        test::eq(f1.frame.rgba8[i][2], (char) 255);
-        test::eq(f1.frame.rgba8[i][3], (char) 128);
+        test::eq(f1.frame.as(Rgba8)[i][0], (char) 0);
+        test::eq(f1.frame.as(Rgba8)[i][1], (char) 0);
+        test::eq(f1.frame.as(Rgba8)[i][2], (char) 255);
+        test::eq(f1.frame.as(Rgba8)[i][3], (char) 128);
     }
 
     test::@error(img.anim.next(), image::NO_MORE_FRAMES);
@@ -219,13 +219,13 @@ fn void indexed_plte_trns_consistent_across_frames() @test
 
     // Frame 0: idx [0, 1] -> (255,0,0,0x40), (0,255,0,0x80)
     NextFrame f0 = img.anim.next()!!;
-    test::eq(f0.frame.rgba8[0][0], (char) 255); test::eq(f0.frame.rgba8[0][3], (char) 0x40);
-    test::eq(f0.frame.rgba8[1][1], (char) 255); test::eq(f0.frame.rgba8[1][3], (char) 0x80);
+    test::eq(f0.frame.as(Rgba8)[0][0], (char) 255); test::eq(f0.frame.as(Rgba8)[0][3], (char) 0x40);
+    test::eq(f0.frame.as(Rgba8)[1][1], (char) 255); test::eq(f0.frame.as(Rgba8)[1][3], (char) 0x80);
 
     // Frame 1: idx [2, 0] -> (0,0,255,0xFF), (255,0,0,0x40)
     NextFrame f1 = img.anim.next()!!;
-    test::eq(f1.frame.rgba8[0][2], (char) 255); test::eq(f1.frame.rgba8[0][3], (char) 0xFF);
-    test::eq(f1.frame.rgba8[1][0], (char) 255); test::eq(f1.frame.rgba8[1][3], (char) 0x40);
+    test::eq(f1.frame.as(Rgba8)[0][2], (char) 255); test::eq(f1.frame.as(Rgba8)[0][3], (char) 0xFF);
+    test::eq(f1.frame.as(Rgba8)[1][0], (char) 255); test::eq(f1.frame.as(Rgba8)[1][3], (char) 0x40);
 }
 
 fn void interlaced_adam7_subrect_frame() @test
@@ -241,7 +241,7 @@ fn void interlaced_adam7_subrect_frame() @test
     {
         for (int x = 0; x < 4; x++)
         {
-            char[<3>] px = f0.frame.rgb8[y * 4 + x];
+            char[<3>] px = f0.frame.as(Rgb8)[y * 4 + x];
             test::eq(px[0], (char) ((x * 40) & 0xFF));
             test::eq(px[1], (char) ((y * 40) & 0xFF));
             test::eq(px[2], (char) 0xAA);
@@ -254,7 +254,7 @@ fn void interlaced_adam7_subrect_frame() @test
     {
         for (int x = 0; x < 4; x++)
         {
-            char[<3>] px = f1.frame.rgb8[y * 4 + x];
+            char[<3>] px = f1.frame.as(Rgb8)[y * 4 + x];
             if (x >= 1 && y >= 1) {
                 test::eq(px[0], (char) ((x * 50) & 0xFF));
                 test::eq(px[1], (char) ((y * 50) & 0xFF));
@@ -279,7 +279,7 @@ fn void bit16_rgb_2frames() @test
     test::@check(img.anim != null);
 
     NextFrame f0 = img.anim.next()!!;
-    ushort *p0 = (ushort*) f0.frame.raw.ptr;
+    ushort *p0 = (ushort*) f0.frame.ptr;
     test::eq(p0[0], (ushort) 0x0102);
     test::eq(p0[1], (ushort) 0x0304);
     test::eq(p0[2], (ushort) 0x0506);
@@ -288,7 +288,7 @@ fn void bit16_rgb_2frames() @test
     test::eq(p0[5], (ushort) 0x1516);
 
     NextFrame f1 = img.anim.next()!!;
-    ushort *p1 = (ushort*) f1.frame.raw.ptr;
+    ushort *p1 = (ushort*) f1.frame.ptr;
     test::eq(p1[0], (ushort) 0xF1F2);
     test::eq(p1[1], (ushort) 0xF3F4);
     test::eq(p1[2], (ushort) 0xF5F6);
@@ -308,14 +308,14 @@ fn void read_from_disk_streams_and_closes_cleanly() @test
 
     test::@check(img.anim != null);
     NextFrame f0 = img.anim.next()!!;
-    test::eq(f0.frame.rgba8[0][0], (char) 255);
+    test::eq(f0.frame.as(Rgba8)[0][0], (char) 255);
     NextFrame f1 = img.anim.next()!!;
-    test::eq(f1.frame.rgba8[0][2], (char) 255);
+    test::eq(f1.frame.as(Rgba8)[0][2], (char) 255);
     test::@error(img.anim.next(), image::NO_MORE_FRAMES);
 
     img.anim.reset()!!;
     NextFrame r0 = img.anim.next()!!;
-    test::eq(r0.frame.rgba8[0][0], (char) 255);
+    test::eq(r0.frame.as(Rgba8)[0][0], (char) 255);
 }
 
 // =========================================================================
@@ -375,17 +375,17 @@ fn void dispose_background_clears_previous_rect_to_zero() @test
         NextFrame f0 = img.anim.next()!!;
         for (int i = 0; i < 9; i++)
         {
-            test::eq(f0.frame.rgba8[i][0], (char) 255);
-            test::eq(f0.frame.rgba8[i][1], (char) 0);
-            test::eq(f0.frame.rgba8[i][2], (char) 0);
-            test::eq(f0.frame.rgba8[i][3], (char) 255);
+            test::eq(f0.frame.as(Rgba8)[i][0], (char) 255);
+            test::eq(f0.frame.as(Rgba8)[i][1], (char) 0);
+            test::eq(f0.frame.as(Rgba8)[i][2], (char) 0);
+            test::eq(f0.frame.as(Rgba8)[i][3], (char) 255);
         }
 
         // Frame 1 (DISPOSE_BACKGROUND): 1x2 Green at (1,0)..(1,1)
         NextFrame f1 = img.anim.next()!!;
-        test::eq(f1.frame.rgba8[1][1], (char) 255);
-        test::eq(f1.frame.rgba8[4][1], (char) 255);
-        test::eq(f1.frame.rgba8[0][0], (char) 255);
+        test::eq(f1.frame.as(Rgba8)[1][1], (char) 255);
+        test::eq(f1.frame.as(Rgba8)[4][1], (char) 255);
+        test::eq(f1.frame.as(Rgba8)[0][0], (char) 255);
 
         // Frame 2: (1,0) and (1,1) cleared to transparent black; (2,2)=Blue; rest=Red
         NextFrame f2 = img.anim.next()!!;
@@ -393,7 +393,7 @@ fn void dispose_background_clears_previous_rect_to_zero() @test
         {
             for (int x = 0; x < 3; x++)
             {
-                char[<4>] px = f2.frame.rgba8[y * 3 + x];
+                char[<4>] px = f2.frame.as(Rgba8)[y * 3 + x];
                 if (x == 1 && (y == 0 || y == 1)) {
                     test::eq(px[0], (char) 0); test::eq(px[1], (char) 0);
                     test::eq(px[2], (char) 0); test::eq(px[3], (char) 0);
@@ -428,9 +428,9 @@ fn void dispose_previous_restores_canvas_before_frame() @test
 
         // Frame 1 (DISPOSE_PREVIOUS): 2x2 Green at (0,0)
         NextFrame f1 = img.anim.next()!!;
-        test::eq(f1.frame.rgba8[0][1], (char) 255);
-        test::eq(f1.frame.rgba8[4][1], (char) 255);
-        test::eq(f1.frame.rgba8[8][0], (char) 255);
+        test::eq(f1.frame.as(Rgba8)[0][1], (char) 255);
+        test::eq(f1.frame.as(Rgba8)[4][1], (char) 255);
+        test::eq(f1.frame.as(Rgba8)[8][0], (char) 255);
 
         // Frame 2: (0,0)..(1,1) restored to Red, (2,2)=Blue
         NextFrame f2 = img.anim.next()!!;
@@ -438,7 +438,7 @@ fn void dispose_previous_restores_canvas_before_frame() @test
         {
             for (int x = 0; x < 3; x++)
             {
-                char[<4>] px = f2.frame.rgba8[y * 3 + x];
+                char[<4>] px = f2.frame.as(Rgba8)[y * 3 + x];
                 if (x == 2 && y == 2) {
                     test::eq(px[0], (char) 0); test::eq(px[1], (char) 0);
                     test::eq(px[2], (char) 255); test::eq(px[3], (char) 255);
@@ -466,22 +466,22 @@ fn void dispose_previous_consecutive_frames() @test
 
     // Frame 1 (PREVIOUS): [Green, Red, Red]
     NextFrame f1 = img.anim.next()!!;
-    test::eq(f1.frame.rgba8[0][1], (char) 255);
-    test::eq(f1.frame.rgba8[1][0], (char) 255);
-    test::eq(f1.frame.rgba8[2][0], (char) 255);
+    test::eq(f1.frame.as(Rgba8)[0][1], (char) 255);
+    test::eq(f1.frame.as(Rgba8)[1][0], (char) 255);
+    test::eq(f1.frame.as(Rgba8)[2][0], (char) 255);
 
     // Frame 2 (PREVIOUS): [Red, Blue, Red]
     NextFrame f2 = img.anim.next()!!;
-    test::eq(f2.frame.rgba8[0][0], (char) 255); test::eq(f2.frame.rgba8[0][1], (char) 0);
-    test::eq(f2.frame.rgba8[1][2], (char) 255); test::eq(f2.frame.rgba8[1][0], (char) 0);
-    test::eq(f2.frame.rgba8[2][0], (char) 255);
+    test::eq(f2.frame.as(Rgba8)[0][0], (char) 255); test::eq(f2.frame.as(Rgba8)[0][1], (char) 0);
+    test::eq(f2.frame.as(Rgba8)[1][2], (char) 255); test::eq(f2.frame.as(Rgba8)[1][0], (char) 0);
+    test::eq(f2.frame.as(Rgba8)[2][0], (char) 255);
 
     // Frame 3 (NONE): [Red, Red, Yellow]
     NextFrame f3 = img.anim.next()!!;
-    test::eq(f3.frame.rgba8[0][0], (char) 255); test::eq(f3.frame.rgba8[0][1], (char) 0);
-    test::eq(f3.frame.rgba8[1][0], (char) 255); test::eq(f3.frame.rgba8[1][2], (char) 0);
-    test::eq(f3.frame.rgba8[2][0], (char) 255); test::eq(f3.frame.rgba8[2][1], (char) 255);
-    test::eq(f3.frame.rgba8[2][2], (char) 0);
+    test::eq(f3.frame.as(Rgba8)[0][0], (char) 255); test::eq(f3.frame.as(Rgba8)[0][1], (char) 0);
+    test::eq(f3.frame.as(Rgba8)[1][0], (char) 255); test::eq(f3.frame.as(Rgba8)[1][2], (char) 0);
+    test::eq(f3.frame.as(Rgba8)[2][0], (char) 255); test::eq(f3.frame.as(Rgba8)[2][1], (char) 255);
+    test::eq(f3.frame.as(Rgba8)[2][2], (char) 0);
 
     test::@error(img.anim.next(), image::NO_MORE_FRAMES);
 }
@@ -496,20 +496,20 @@ fn void dispose_previous_on_frame0_acts_as_background() @test
 
     // Frame 0 (PREVIOUS): [Red, Red]
     NextFrame f0 = img.anim.next()!!;
-    test::eq(f0.frame.rgba8[0][0], (char) 255);
-    test::eq(f0.frame.rgba8[1][0], (char) 255);
+    test::eq(f0.frame.as(Rgba8)[0][0], (char) 255);
+    test::eq(f0.frame.as(Rgba8)[1][0], (char) 255);
 
     // Frame 1: Frame 0 cleared to transparent black, then (1,0)=Green -> [(0,0,0,0), Green]
     NextFrame f1 = img.anim.next()!!;
-    test::eq(f1.frame.rgba8[0][0], (char) 0);
-    test::eq(f1.frame.rgba8[0][1], (char) 0);
-    test::eq(f1.frame.rgba8[0][2], (char) 0);
-    test::eq(f1.frame.rgba8[0][3], (char) 0);
+    test::eq(f1.frame.as(Rgba8)[0][0], (char) 0);
+    test::eq(f1.frame.as(Rgba8)[0][1], (char) 0);
+    test::eq(f1.frame.as(Rgba8)[0][2], (char) 0);
+    test::eq(f1.frame.as(Rgba8)[0][3], (char) 0);
 
-    test::eq(f1.frame.rgba8[1][0], (char) 0);
-    test::eq(f1.frame.rgba8[1][1], (char) 255);
-    test::eq(f1.frame.rgba8[1][2], (char) 0);
-    test::eq(f1.frame.rgba8[1][3], (char) 255);
+    test::eq(f1.frame.as(Rgba8)[1][0], (char) 0);
+    test::eq(f1.frame.as(Rgba8)[1][1], (char) 255);
+    test::eq(f1.frame.as(Rgba8)[1][2], (char) 0);
+    test::eq(f1.frame.as(Rgba8)[1][3], (char) 255);
 }
 
 fn void bad_dispose_op_rejected() @test
@@ -536,32 +536,32 @@ fn void blend_over_rgba8_all_cases() @test
     // Frame 1 (OVER)
     NextFrame f1 = img.anim.next()!!;
     // px0: (255,0,0,128) over (0,0,255,255) -> (128, 0, 127, 255)
-    test::eq(f1.frame.rgba8[0][0], (char) 128);
-    test::eq(f1.frame.rgba8[0][1], (char) 0);
-    test::eq(f1.frame.rgba8[0][2], (char) 127);
-    test::eq(f1.frame.rgba8[0][3], (char) 255);
+    test::eq(f1.frame.as(Rgba8)[0][0], (char) 128);
+    test::eq(f1.frame.as(Rgba8)[0][1], (char) 0);
+    test::eq(f1.frame.as(Rgba8)[0][2], (char) 127);
+    test::eq(f1.frame.as(Rgba8)[0][3], (char) 255);
     // px1: (200,0,0,128) over (0,100,0,128) -> (134, 33, 0, 192)
-    test::eq(f1.frame.rgba8[1][0], (char) 134);
-    test::eq(f1.frame.rgba8[1][1], (char) 33);
-    test::eq(f1.frame.rgba8[1][2], (char) 0);
-    test::eq(f1.frame.rgba8[1][3], (char) 192);
+    test::eq(f1.frame.as(Rgba8)[1][0], (char) 134);
+    test::eq(f1.frame.as(Rgba8)[1][1], (char) 33);
+    test::eq(f1.frame.as(Rgba8)[1][2], (char) 0);
+    test::eq(f1.frame.as(Rgba8)[1][3], (char) 192);
     // px2: (10,20,30,128) over (0,0,0,0) -> (10, 20, 30, 128)
-    test::eq(f1.frame.rgba8[2][0], (char) 10);
-    test::eq(f1.frame.rgba8[2][1], (char) 20);
-    test::eq(f1.frame.rgba8[2][2], (char) 30);
-    test::eq(f1.frame.rgba8[2][3], (char) 128);
+    test::eq(f1.frame.as(Rgba8)[2][0], (char) 10);
+    test::eq(f1.frame.as(Rgba8)[2][1], (char) 20);
+    test::eq(f1.frame.as(Rgba8)[2][2], (char) 30);
+    test::eq(f1.frame.as(Rgba8)[2][3], (char) 128);
     // px3: (99,88,77,0) over (50,60,70,255) -> (50, 60, 70, 255)
-    test::eq(f1.frame.rgba8[3][0], (char) 50);
-    test::eq(f1.frame.rgba8[3][1], (char) 60);
-    test::eq(f1.frame.rgba8[3][2], (char) 70);
-    test::eq(f1.frame.rgba8[3][3], (char) 255);
+    test::eq(f1.frame.as(Rgba8)[3][0], (char) 50);
+    test::eq(f1.frame.as(Rgba8)[3][1], (char) 60);
+    test::eq(f1.frame.as(Rgba8)[3][2], (char) 70);
+    test::eq(f1.frame.as(Rgba8)[3][3], (char) 255);
 
     // Frame 2 (OVER): opaque (11,22,33,255) at x=1 replaces semi-transparent px1
     NextFrame f2 = img.anim.next()!!;
-    test::eq(f2.frame.rgba8[1][0], (char) 11);
-    test::eq(f2.frame.rgba8[1][1], (char) 22);
-    test::eq(f2.frame.rgba8[1][2], (char) 33);
-    test::eq(f2.frame.rgba8[1][3], (char) 255);
+    test::eq(f2.frame.as(Rgba8)[1][0], (char) 11);
+    test::eq(f2.frame.as(Rgba8)[1][1], (char) 22);
+    test::eq(f2.frame.as(Rgba8)[1][2], (char) 33);
+    test::eq(f2.frame.as(Rgba8)[1][3], (char) 255);
 
     test::@error(img.anim.next(), image::NO_MORE_FRAMES);
 }
@@ -577,11 +577,11 @@ fn void blend_over_gray_alpha8() @test
 
     NextFrame f1 = img.anim.next()!!;
     // px0: (255,128) over (0,255) -> (128, 255)
-    test::eq(f1.frame.gray_alpha8[0][0], (char) 128);
-    test::eq(f1.frame.gray_alpha8[0][1], (char) 255);
+    test::eq(f1.frame.as(GrayAlpha8)[0][0], (char) 128);
+    test::eq(f1.frame.as(GrayAlpha8)[0][1], (char) 255);
     // px1: (200,128) over (100,128) -> (167, 192)
-    test::eq(f1.frame.gray_alpha8[1][0], (char) 167);
-    test::eq(f1.frame.gray_alpha8[1][1], (char) 192);
+    test::eq(f1.frame.as(GrayAlpha8)[1][0], (char) 167);
+    test::eq(f1.frame.as(GrayAlpha8)[1][1], (char) 192);
 }
 
 fn void blend_over_rgba16() @test
@@ -596,15 +596,15 @@ fn void blend_over_rgba16() @test
 
     NextFrame f1 = img.anim.next()!!;
     // px0: (65535,0,0,32768) over (0,0,65535,65535) -> (32768, 0, 32767, 65535)
-    test::eq(f1.frame.rgba16[0][0], (ushort) 32768);
-    test::eq(f1.frame.rgba16[0][1], (ushort) 0);
-    test::eq(f1.frame.rgba16[0][2], (ushort) 32767);
-    test::eq(f1.frame.rgba16[0][3], (ushort) 65535);
+    test::eq(f1.frame.as(Rgba16)[0][0], (ushort) 32768);
+    test::eq(f1.frame.as(Rgba16)[0][1], (ushort) 0);
+    test::eq(f1.frame.as(Rgba16)[0][2], (ushort) 32767);
+    test::eq(f1.frame.as(Rgba16)[0][3], (ushort) 65535);
     // px1: da==0 -> copied verbatim
-    test::eq(f1.frame.rgba16[1][0], (ushort) 0x1234);
-    test::eq(f1.frame.rgba16[1][1], (ushort) 0x5678);
-    test::eq(f1.frame.rgba16[1][2], (ushort) 0x9ABC);
-    test::eq(f1.frame.rgba16[1][3], (ushort) 0x8000);
+    test::eq(f1.frame.as(Rgba16)[1][0], (ushort) 0x1234);
+    test::eq(f1.frame.as(Rgba16)[1][1], (ushort) 0x5678);
+    test::eq(f1.frame.as(Rgba16)[1][2], (ushort) 0x9ABC);
+    test::eq(f1.frame.as(Rgba16)[1][3], (ushort) 0x8000);
 }
 
 fn void blend_over_opaque_rgb8_overwrites() @test
@@ -615,9 +615,9 @@ fn void blend_over_opaque_rgb8_overwrites() @test
 
     (void) img.anim.next()!!;
     NextFrame f1 = img.anim.next()!!;
-    test::eq(f1.frame.rgb8[0][0], (char) 0);
-    test::eq(f1.frame.rgb8[0][1], (char) 0);
-    test::eq(f1.frame.rgb8[0][2], (char) 255);
+    test::eq(f1.frame.as(Rgb8)[0][0], (char) 0);
+    test::eq(f1.frame.as(Rgb8)[0][1], (char) 0);
+    test::eq(f1.frame.as(Rgb8)[0][2], (char) 255);
 }
 
 fn void blend_source_with_zero_alpha_replaces_dst() @test
@@ -628,10 +628,10 @@ fn void blend_source_with_zero_alpha_replaces_dst() @test
 
     (void) img.anim.next()!!;
     NextFrame f1 = img.anim.next()!!;
-    test::eq(f1.frame.rgba8[0][0], (char) 10);
-    test::eq(f1.frame.rgba8[0][1], (char) 20);
-    test::eq(f1.frame.rgba8[0][2], (char) 30);
-    test::eq(f1.frame.rgba8[0][3], (char) 0);
+    test::eq(f1.frame.as(Rgba8)[0][0], (char) 10);
+    test::eq(f1.frame.as(Rgba8)[0][1], (char) 20);
+    test::eq(f1.frame.as(Rgba8)[0][2], (char) 30);
+    test::eq(f1.frame.as(Rgba8)[0][3], (char) 0);
 }
 
 // =========================================================================
@@ -779,7 +779,7 @@ fn void case_b_frame0_subrect_leaves_rest_of_canvas_transparent() @test
     {
         for (int x = 0; x < 3; x++)
         {
-            char[<4>] px = f0.frame.rgba8[y * 3 + x];
+            char[<4>] px = f0.frame.as(Rgba8)[y * 3 + x];
             if (x == 1 && y == 1) {
                 test::eq(px[0], (char) 255); test::eq(px[1], (char) 0);
                 test::eq(px[2], (char) 0);   test::eq(px[3], (char) 255);
@@ -803,17 +803,17 @@ fn void dispose_previous_combined_with_blend_over() @test
 
     // Frame 1 (PREVIOUS + OVER): semi Red over Blue -> (128, 0, 127, 255)
     NextFrame f1 = img.anim.next()!!;
-    test::eq(f1.frame.rgba8[0][0], (char) 128);
-    test::eq(f1.frame.rgba8[0][1], (char) 0);
-    test::eq(f1.frame.rgba8[0][2], (char) 127);
-    test::eq(f1.frame.rgba8[0][3], (char) 255);
+    test::eq(f1.frame.as(Rgba8)[0][0], (char) 128);
+    test::eq(f1.frame.as(Rgba8)[0][1], (char) 0);
+    test::eq(f1.frame.as(Rgba8)[0][2], (char) 127);
+    test::eq(f1.frame.as(Rgba8)[0][3], (char) 255);
 
     // Frame 2 (NONE + OVER): restores Blue first, then blends semi Green over Blue -> (0, 128, 127, 255)
     NextFrame f2 = img.anim.next()!!;
-    test::eq(f2.frame.rgba8[0][0], (char) 0);
-    test::eq(f2.frame.rgba8[0][1], (char) 128);
-    test::eq(f2.frame.rgba8[0][2], (char) 127);
-    test::eq(f2.frame.rgba8[0][3], (char) 255);
+    test::eq(f2.frame.as(Rgba8)[0][0], (char) 0);
+    test::eq(f2.frame.as(Rgba8)[0][1], (char) 128);
+    test::eq(f2.frame.as(Rgba8)[0][2], (char) 127);
+    test::eq(f2.frame.as(Rgba8)[0][3], (char) 255);
 }
 
 fn void rgb8_trns_keyed_alpha_with_blend_over() @test
@@ -827,15 +827,15 @@ fn void rgb8_trns_keyed_alpha_with_blend_over() @test
 
     // Frame 1 (OVER): px0=Green(key -> a=0 -> keeps Blue), px1=Red(a=255 -> overwrites with Red)
     NextFrame f1 = img.anim.next()!!;
-    test::eq(f1.frame.rgba8[0][0], (char) 0);
-    test::eq(f1.frame.rgba8[0][1], (char) 0);
-    test::eq(f1.frame.rgba8[0][2], (char) 255);
-    test::eq(f1.frame.rgba8[0][3], (char) 255);
+    test::eq(f1.frame.as(Rgba8)[0][0], (char) 0);
+    test::eq(f1.frame.as(Rgba8)[0][1], (char) 0);
+    test::eq(f1.frame.as(Rgba8)[0][2], (char) 255);
+    test::eq(f1.frame.as(Rgba8)[0][3], (char) 255);
 
-    test::eq(f1.frame.rgba8[1][0], (char) 255);
-    test::eq(f1.frame.rgba8[1][1], (char) 0);
-    test::eq(f1.frame.rgba8[1][2], (char) 0);
-    test::eq(f1.frame.rgba8[1][3], (char) 255);
+    test::eq(f1.frame.as(Rgba8)[1][0], (char) 255);
+    test::eq(f1.frame.as(Rgba8)[1][1], (char) 0);
+    test::eq(f1.frame.as(Rgba8)[1][2], (char) 0);
+    test::eq(f1.frame.as(Rgba8)[1][3], (char) 255);
 }
 
 fn void fctl_before_plte_and_trns_accepted() @test
@@ -846,12 +846,12 @@ fn void fctl_before_plte_and_trns_accepted() @test
 
     test::eq(img.channel, image::Channel.RGBA);
     NextFrame f0 = img.anim.next()!!;
-    test::eq(f0.frame.rgba8[0][0], (char) 255); test::eq(f0.frame.rgba8[0][3], (char) 0x40);
-    test::eq(f0.frame.rgba8[1][1], (char) 255); test::eq(f0.frame.rgba8[1][3], (char) 0x80);
+    test::eq(f0.frame.as(Rgba8)[0][0], (char) 255); test::eq(f0.frame.as(Rgba8)[0][3], (char) 0x40);
+    test::eq(f0.frame.as(Rgba8)[1][1], (char) 255); test::eq(f0.frame.as(Rgba8)[1][3], (char) 0x80);
 
     NextFrame f1 = img.anim.next()!!;
-    test::eq(f1.frame.rgba8[0][2], (char) 255); test::eq(f1.frame.rgba8[0][3], (char) 0xFF);
-    test::eq(f1.frame.rgba8[1][0], (char) 255); test::eq(f1.frame.rgba8[1][3], (char) 0x40);
+    test::eq(f1.frame.as(Rgba8)[0][2], (char) 255); test::eq(f1.frame.as(Rgba8)[0][3], (char) 0xFF);
+    test::eq(f1.frame.as(Rgba8)[1][0], (char) 255); test::eq(f1.frame.as(Rgba8)[1][3], (char) 0x40);
 }
 
 fn void gray4_odd_width_subrect_frame() @test
@@ -870,7 +870,7 @@ fn void gray4_odd_width_subrect_frame() @test
     {
         for (int x = 0; x < 5; x++)
         {
-            test::eq(f1.frame.gray8[y * 5 + x], expected_row[x]);
+            test::eq(f1.frame.as(Gray8)[y * 5 + x], expected_row[x]);
         }
     }
 }
@@ -886,7 +886,7 @@ fn void blend_over_gray_alpha16() @test
     (void) img.anim.next()!!;
 
     NextFrame f1 = img.anim.next()!!;
-    ushort *px = (ushort*) f1.frame.raw.ptr;
+    ushort *px = (ushort*) f1.frame.ptr;
     // px0: (65535, 32768) over (0, 65535) -> (32768, 65535)
     test::eq(px[0], (ushort) 32768);
     test::eq(px[1], (ushort) 65535);
@@ -914,7 +914,7 @@ fn void reset_recovers_after_mid_stream_error() @test
     defer img.destroy();
 
     NextFrame f0 = img.anim.next()!!;
-    test::eq(f0.frame.rgba8[0][0], (char) 255);
+    test::eq(f0.frame.as(Rgba8)[0][0], (char) 255);
     test::@error(img.anim.next(), image::CHECKSUM_FAILED);
     // Calling next() again without reset must fail cleanly
     test::@error(img.anim.next(), image::INVALID_FRAME);
@@ -922,7 +922,7 @@ fn void reset_recovers_after_mid_stream_error() @test
     // Calling reset() recovers and replays frame 0 cleanly
     img.anim.reset()!!;
     NextFrame replay = img.anim.next()!!;
-    test::eq(replay.frame.rgba8[0][0], (char) 255);
+    test::eq(replay.frame.as(Rgba8)[0][0], (char) 255);
 }
 
 fn void duplicate_actl_before_idat_rejected() @test

@@ -311,22 +311,22 @@ fn void bug9_missing_trailer_animated_2frames_decodes() @test
     test::eq(img.anim.details().frame_count, 2);
 
     NextFrame f0 = img.anim.next()!!;
-    test::eq(f0.frame.raw[0], (char) 0xFF);
-    test::eq(f0.frame.raw[1], (char) 0x00);
-    test::eq(f0.frame.raw[2], (char) 0x00);
-    test::eq(f0.frame.raw[3], (char) 0xFF);
+    test::eq(f0.frame[0], (char) 0xFF);
+    test::eq(f0.frame[1], (char) 0x00);
+    test::eq(f0.frame[2], (char) 0x00);
+    test::eq(f0.frame[3], (char) 0xFF);
 
     NextFrame f1 = img.anim.next()!!;
-    test::eq(f1.frame.raw[0], (char) 0x00);
-    test::eq(f1.frame.raw[1], (char) 0xFF);
-    test::eq(f1.frame.raw[2], (char) 0x00);
-    test::eq(f1.frame.raw[3], (char) 0xFF);
+    test::eq(f1.frame[0], (char) 0x00);
+    test::eq(f1.frame[1], (char) 0xFF);
+    test::eq(f1.frame[2], (char) 0x00);
+    test::eq(f1.frame[3], (char) 0xFF);
 
     test::@error(img.anim.next(), image::NO_MORE_FRAMES);
 
     img.anim.reset()!!;
     NextFrame replay0 = img.anim.next()!!;
-    test::eq(replay0.frame.raw[0], (char) 0xFF);
+    test::eq(replay0.frame[0], (char) 0xFF);
 }
 
 // =========================================================================
@@ -346,23 +346,23 @@ fn void bug10_shrinking_lct_clears_stale_entries() @test
 
     // Frame 0: 8-entry LCT -> pixel 0 = (0x11, 0x22, 0x33), pixel 1 = idx 5 Magenta
     NextFrame f0 = img.anim.next()!!;
-    test::eq(f0.frame.raw[0], (char) 0x11);
-    test::eq(f0.frame.raw[1], (char) 0x22);
-    test::eq(f0.frame.raw[2], (char) 0x33);
-    test::eq(f0.frame.raw[3], (char) 0xFF);
-    test::eq(f0.frame.raw[4], (char) 0xFF);
-    test::eq(f0.frame.raw[5], (char) 0x00);
-    test::eq(f0.frame.raw[6], (char) 0xFF);
-    test::eq(f0.frame.raw[7], (char) 0xFF);
+    test::eq(f0.frame[0], (char) 0x11);
+    test::eq(f0.frame[1], (char) 0x22);
+    test::eq(f0.frame[2], (char) 0x33);
+    test::eq(f0.frame[3], (char) 0xFF);
+    test::eq(f0.frame[4], (char) 0xFF);
+    test::eq(f0.frame[5], (char) 0x00);
+    test::eq(f0.frame[6], (char) 0xFF);
+    test::eq(f0.frame[7], (char) 0xFF);
 
     // Frame 1: 2-entry LCT -> pixel 0 = (0xAA, 0xBB, 0xCC), pixel 1 = idx 5 (out of range -> zeroed, not stale Magenta)
     NextFrame f1 = img.anim.next()!!;
-    test::eq(f1.frame.raw[0], (char) 0xAA);
-    test::eq(f1.frame.raw[1], (char) 0xBB);
-    test::eq(f1.frame.raw[2], (char) 0xCC);
-    test::eq(f1.frame.raw[3], (char) 0xFF);
-    test::eq(f1.frame.raw[4], (char) 0x00);
-    test::eq(f1.frame.raw[5], (char) 0x00);
-    test::eq(f1.frame.raw[6], (char) 0x00);
-    test::eq(f1.frame.raw[7], (char) 0xFF);
+    test::eq(f1.frame[0], (char) 0xAA);
+    test::eq(f1.frame[1], (char) 0xBB);
+    test::eq(f1.frame[2], (char) 0xCC);
+    test::eq(f1.frame[3], (char) 0xFF);
+    test::eq(f1.frame[4], (char) 0x00);
+    test::eq(f1.frame[5], (char) 0x00);
+    test::eq(f1.frame[6], (char) 0x00);
+    test::eq(f1.frame[7], (char) 0xFF);
 }

@@ -81,7 +81,7 @@ fn Image? load(Allocator alloc, InStream stream, bool is_owned = false) @private
     parse(anim, alloc)!;
 
     image.info = anim.info;
-    image.data = anim.png.out;
+    image.data = (Frame) anim.png.out;
     defer catch if (image.data) alloc::free(alloc, image.data);
     anim.png.out = {};
 

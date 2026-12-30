@@ -175,7 +175,7 @@ fn Image? load(Allocator alloc, InStream stream) @private
         };
     }
 
-    image.data = data;
+    image.data = (Frame) data;
 
     if (desc & 0x10) image::horizontal_flip(&image);
     if (!(desc & 0x20)) image::vertical_flip(&image);

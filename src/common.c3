@@ -34,7 +34,6 @@ enum Depth : char(int bytes) {
     UNKNOWN { 0 },
     U8 { 1 },
     U16 { 2 },
-    F32 { 4 }
 }
 
 enum Type : char {
@@ -42,7 +41,10 @@ enum Type : char {
     BMP,
     TGA,
     PNG,
-    GIF
+    GIF,
+
+    /* niche */
+    FARBFELD
 }
 
 struct Info {
@@ -64,15 +66,12 @@ alias Rgb8 = char[<3>];
 alias Rgba8 = char[<4>];
 alias Rgba16 = ushort[<4>];
 
-union Frame {
-    char[] raw;
+typedef Frame = inline char[];
 
-    Gray8[] gray8;
-    GrayAlpha8[] gray_alpha8;
-    Rgb8[] rgb8;
-    Rgba8[] rgba8;
-    Rgba16[] rgba16;
-}
+<*
+ @require type_any_of($Type, Gray8, GrayAlpha8, Rgb8, Rgba8, Rgba16) : "Only use supported type"
+*>
+macro Frame.as(self, $Type) => (($Type*) self.ptr)[:self.len / $Type::size];
 
 struct NextFrame {
     Frame frame;
@@ -93,7 +92,7 @@ interface Animation {
 
 struct Image {
     inline Info info;
-    char[] data;
+    Frame data;
 
     Allocator alloc;
     Animation anim;

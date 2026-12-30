@@ -1,7 +1,20 @@
-/* SPDX-License-Identifier: ISC */
+    /* SPDX-License-Identifier: ISC */
 module std::gfx::image @private;
 
 import std::math, std::io;
+
+macro bool type_any_of($Type, ...)
+{
+    $for var $i = 0; $i < $vaarg.len; $i++:
+        var $Test = $vaarg[$i];
+
+        $if $Type == $Test:
+            return true;
+        $endif
+    $endfor
+
+    return false;
+}
 
 fn void? fast_skip(InStream stream, sz bytes)
 {

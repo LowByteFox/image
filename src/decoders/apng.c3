@@ -232,7 +232,7 @@ fn NextFrame? PngAnimation.next(&self) @dynamic
     self.frame_idx++;
 
     return {
-        .frame = { .raw = self.canvas }, .show_for = show_for
+        .frame = (Frame) self.canvas, .show_for = show_for
     };
 }
 
