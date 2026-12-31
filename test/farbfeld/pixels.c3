@@ -84,10 +84,9 @@ fn void frame_as_macro_computes_exact_lengths_for_all_types() @test
     Image img = ff::decode(mem, data)!!;
     defer img.destroy();
 
-    Frame frame = (Frame) img.data; // 32 bytes (4 Rgba16 pixels)
-    test::eq(frame.len, 32);
+    test::eq(img.data.len, 32);
 
-    Rgba16[] rgba16 = frame.as(Rgba16);
+    Rgba16[] rgba16 = img.data.as(Rgba16);
     test::eq(rgba16.len, 4);
     test::eq(rgba16[1][0], (ushort) 0xFFFF);
     test::eq(rgba16[2][0], (ushort) 0x8000);

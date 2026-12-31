@@ -5,6 +5,7 @@ import std::gfx::image::bmp @public;
 import std::gfx::image::tga @public;
 import std::gfx::image::png @public;
 import std::gfx::image::gif @public;
+import std::gfx::image::jpg @public;
 
 /* niche */
 import std::gfx::image::ff @public;
@@ -71,6 +72,7 @@ fn Image? load_from_stream(Allocator allocator, InStream stream,
 {
     if (bmp::test(stream) ?? false) return bmp::load(allocator, stream);
     if (tga::test(stream) ?? false) return tga::load(allocator, stream);
+    if (jpg::test(stream) ?? false) return jpg::load(allocator, stream);
     if (ff::test(stream) ?? false)  return ff::load(allocator, stream);
     if (png::test(stream) ?? false) return png::load(allocator, stream, internally_owned);
     if (gif::test(stream) ?? false) return gif::load(allocator, stream, internally_owned);
