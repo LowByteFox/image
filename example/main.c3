@@ -271,6 +271,6 @@ fn void? grow_buffer(GfxRect bounds)
 
 fn void usage(String program) @local @noreturn
 {
-    io::eprintfn("usage: %s [-ti] image.<bmp|tga|(a)png|gif|ff>", program);
+    io::eprintfn("usage: %s [-ti] image.<bmp|tga|(a)png|gif|ff|jp(e)g>", program);
     os::exit(1);
 }
