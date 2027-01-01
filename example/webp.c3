@@ -138,6 +138,8 @@ fn void? WebpAnimation.reset(&self) @dynamic
 
 fn void WebpAnimation.destroy(&self) @dynamic
 {
+    webp::anim_decoder_delete(self.decoder);
+
     alloc::free(self.alloc, self.buffer);
     alloc::free(self.alloc, self);
 }
