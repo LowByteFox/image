@@ -46,7 +46,9 @@ enum Type : char {
     QOI,
 
     /* niche */
-    FARBFELD
+    FARBFELD,
+
+    CUSTOM /* for custom loaders */
 }
 
 struct Info {

@@ -1,5 +1,7 @@
 /* SPDX-License-Identifier: ISC */
 module viewer;
+<* Enables WEBP support *>
+$featdef WEBP;
 
 import std::io, std::os, std::time, std::thread, std::math;
 import std::gfx;
@@ -20,6 +22,14 @@ bool anim_done;
 
 fn int main(String[] args)
 {
+    $if $feat(WEBP):
+        WebpLoader webp;
+
+        image::set_loaders({
+            &webp
+        });
+    $endif
+
     String prog = args[0].file_tbasename() ?? args[0];
 
     bool print_info;
@@ -270,8 +280,35 @@ fn void? grow_buffer(GfxRect bounds)
     }
 }
 
+struct Supported {
+    String name;
+    String desc;
+}
+
+const Supported[] SUPPORTED = {
+    { ".bmp       ", "Windows Bitmap" },
+    { ".tga       ", "Truevision TGA" },
+    { ".png       ", "Portable Network Graphics" },
+    { ".apng      ", "Animated Portable Network Graphics" },
+    { ".gif       ", "Graphics Interchange Format" },
+    { ".jpeg, .jpg", "Joint Photographic Experts Group" },
+    { ".qoi       ", "Quite OK Image Format" },
+    { ".ff        ", "Suckless Farbfeld" },
+} +++ ($feat(WEBP) ?
+    (Supported[]) {{".webp       ", "Web Picture"}} :
+    {});
+
 fn void usage(String program) @local @noreturn
 {
-    io::eprintfn("usage: %s [-ti] image.<bmp|tga|(a)png|gif|ff|jp(e)g|qoi>", program);
+    io::eprintfn("usage: %s [-ti] image", program);
+    io::eprintfn("options:");
+    io::eprintfn("  -t\t\tEnable background transparency");
+    io::eprintfn("  -i\t\tDisplay image info only");
+    io::eprintfn("supported formats:");
+
+    foreach (s : SUPPORTED)
+    {
+        io::eprintfn("  %s\t%s", s.name, s.desc);
+    }
     os::exit(1);
 }

@@ -12,7 +12,10 @@
             "type": "executable",
             "sources": ["example/**"],
             "name": "image_viewer",
-            "linker-search-paths": ["/usr/local/lib"]
+            "linker-search-paths": ["/usr/local/lib"],
+
+            "dependency-search-paths": ["lib"],
+            "dependencies": ["webp"]
         },
         "image": {
             "type": "source-lib"

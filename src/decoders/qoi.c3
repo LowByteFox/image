@@ -14,7 +14,7 @@ fn Image? load(Allocator alloc, InStream stream) @private
     };
 
     @pool() {
-        char[] full = io::read_fully(alloc, stream)!;
+        char[] full = io::read_fully(tmem, stream)!;
 
         QOIDesc desc;
 

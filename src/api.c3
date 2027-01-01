@@ -71,6 +71,11 @@ fn Image? load_from_memory(Allocator allocator, char[] buffer)
 fn Image? load_from_stream(Allocator allocator, InStream stream,
     bool internally_owned = false)
 {
+    foreach (l : custom_loaders)
+    {
+        if (l.test(stream) ?? false) return l.load(allocator, stream, internally_owned);
+    }
+
     if (bmp::test(stream) ?? false) return bmp::load(allocator, stream);
     if (tga::test(stream) ?? false) return tga::load(allocator, stream);
     if (jpg::test(stream) ?? false) return jpg::load(allocator, stream);

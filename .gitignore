@@ -1,4 +1,6 @@
 build/
 *.core
 *.out
+
 stb_image.h
+lib/*.c3l/*.c3i
