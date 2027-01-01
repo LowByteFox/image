@@ -43,6 +43,7 @@ enum Type : char {
     PNG,
     GIF,
     JPEG,
+    QOI,
 
     /* niche */
     FARBFELD
