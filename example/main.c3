@@ -258,11 +258,12 @@ fn void? grow_buffer(GfxRect bounds)
     int h = math::next_power_of_2(bounds.height);
 
     if (w != bgsurface.size.x || h != bgsurface.size.y) {
+        if (bgbuffer) free(bgbuffer);
+
+        bgbuffer = mem::new_array(char[<4>], (sz) w * h);
+
         bgsurface.release();
-        bgsurface.init(null, w, h, RGBA8, win)!;
-        bgbuffer = ((char[<4>]*) bgsurface.native.buffer)[:w * h];
-        bgsurface.data = bgbuffer.ptr;
-        mem::set(bgbuffer.ptr, 0, bgbuffer.len * 4);
+        bgsurface.init(bgbuffer.ptr, w, h, RGBA8, win)!;
 
         win.blit_surface(&bgsurface);
         dirty = true;
