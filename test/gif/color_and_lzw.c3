@@ -4,7 +4,7 @@ import std::io;
 import std::gfx::image;
 import std::gfx::image::gif @public;
 
-fn void check_px(Image *img, int x, int y, char r, char g, char b, char a) @local
+fn void check_px(GfxImage *img, int x, int y, char r, char g, char b, char a) @local
 {
     sz off = ((sz) y * img.width + x) * 4;
     test::eq(img.data[off + 0], r);
@@ -22,7 +22,7 @@ fn void missing_color_table_rejected() @test
 fn void no_gct_with_lct_subrect_has_transparent_background() @test
 {
     char[] data = $embed("data/no_gct_with_lct_subrect.gif");
-    Image img = gif::decode(mem, data)!!;
+    GfxImage img = gif::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 2);
@@ -34,7 +34,7 @@ fn void no_gct_with_lct_subrect_has_transparent_background() @test
 fn void gce_transparency_leaves_transparent_index_zero_alpha() @test
 {
     char[] data = $embed("data/gce_transparency_4x1.gif");
-    Image img = gif::decode(mem, data)!!;
+    GfxImage img = gif::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 4);
@@ -48,7 +48,7 @@ fn void gce_transparency_leaves_transparent_index_zero_alpha() @test
 fn void bg_fill_subrect_3x1() @test
 {
     char[] data = $embed("data/bg_fill_subrect_3x1.gif");
-    Image img = gif::decode(mem, data)!!;
+    GfxImage img = gif::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 3);
@@ -97,7 +97,7 @@ fn void lzw_illegal_code_rejected() @test
 fn void lzw_kwkwk_self_reference_decodes() @test
 {
     char[] data = $embed("data/lzw_kwkwk_10x1.gif");
-    Image img = gif::decode(mem, data)!!;
+    GfxImage img = gif::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 10);
@@ -115,7 +115,7 @@ fn void lzw_kwkwk_self_reference_decodes() @test
 fn void lzw_midstream_clear_resets_code_width() @test
 {
     char[] data = $embed("data/lzw_midstream_clear_32x1.gif");
-    Image img = gif::decode(mem, data)!!;
+    GfxImage img = gif::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 32);
@@ -138,7 +138,7 @@ fn void lzw_midstream_clear_resets_code_width() @test
 fn void lzw_multi_subblock_decodes() @test
 {
     char[] data = $embed("data/lzw_multi_subblock_16x16.gif");
-    Image img = gif::decode(mem, data)!!;
+    GfxImage img = gif::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 16);
@@ -167,7 +167,7 @@ fn void lzw_truncated_subblock_returns_eof() @test
 fn void interlaced_small_2x3_skips_empty_passes() @test
 {
     char[] data = $embed("data/interlaced_small_2x3.gif");
-    Image img = gif::decode(mem, data)!!;
+    GfxImage img = gif::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 2);

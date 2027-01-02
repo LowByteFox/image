@@ -8,20 +8,20 @@ excuse {
     MISSING_COLOR_TABLE
 }
 
-fn Image? decode(Allocator alloc, char[] data) @inline @private
+fn GfxImage? decode(Allocator alloc, char[] data) @inline @private @feat(TESTING)
 {
     ByteReader *reader = alloc::new_try(alloc, ByteReader)!;
     defer catch alloc::free(alloc, reader);
 
     *reader = io::wrap_bytes(data);
-    Image res = load(alloc, reader, true)!;
+    GfxImage res = load(alloc, reader, true)!;
 
     if (!res.anim) alloc::free(alloc, reader);
 
     return res;
 }
 
-fn Image? read(Allocator alloc, String filename) @inline @private
+fn GfxImage? read(Allocator alloc, String filename) @inline @private @feat(TESTING)
 {
     File *file = alloc::new_try(alloc, File)!;
     defer catch alloc::free(alloc, file);
@@ -29,7 +29,7 @@ fn Image? read(Allocator alloc, String filename) @inline @private
     *file = file::open(filename, "rb")!;
     defer catch (void) file.close();
 
-    Image res = load(alloc, file, true)!;
+    GfxImage res = load(alloc, file, true)!;
 
     if (!res.anim)
     {
@@ -40,9 +40,9 @@ fn Image? read(Allocator alloc, String filename) @inline @private
     return res;
 }
 
-fn Image? load(Allocator alloc, InStream stream, bool is_owned = false) @private
+fn GfxImage? load(Allocator alloc, InStream stream, bool is_owned = false) @private
 {
-    Image image = {
+    GfxImage image = {
         .alloc = alloc
     };
 
@@ -66,7 +66,7 @@ fn Image? load(Allocator alloc, InStream stream, bool is_owned = false) @private
     image.height = gif.h;
     image.depth = U8;
     image.type = GIF;
-    image.data = (Frame) gif.out;
+    image.data = (GfxFrame) gif.out;
 
     if (extra_frames > 0)
     {
@@ -509,7 +509,7 @@ fn char[]? process_raster(Gif *gif, InStream stream) @local
     }
 }
 
-fn void? load_header(Gif *gif, InStream stream, Channel *channel) @local
+fn void? load_header(Gif *gif, InStream stream, GfxChannel *channel) @local
 {
     char version;
 
@@ -580,7 +580,7 @@ fn bool? test(InStream stream)
 }
 
 /* Animation */
-struct GifAnimation (Animation) @private {
+struct GifAnimation (GfxAnimation) @private {
     Allocator alloc;
     InStream stream;
     Gif gif;
@@ -596,7 +596,7 @@ struct GifAnimation (Animation) @private {
     bool is_owned_stream;
 }
 
-fn NextFrame? GifAnimation.next(&self) @dynamic
+fn GfxAnimFrame? GifAnimation.next(&self) @dynamic
 {
     if (self.frame_idx >= self.frame_count) return image::NO_MORE_FRAMES~;
 
@@ -607,7 +607,7 @@ fn NextFrame? GifAnimation.next(&self) @dynamic
     self.frame_idx++;
 
     return {
-        .frame = (Frame) self.gif.out,
+        .frame = (GfxFrame) self.gif.out,
         .show_for = time::ms(self.gif.delay),
     };
 }
@@ -648,5 +648,5 @@ fn void GifAnimation.destroy(&self) @dynamic
     alloc::free(self.alloc, self);
 }
 
-fn AnimationDetails GifAnimation.details(&self) @dynamic
+fn GfxAnimInfo GifAnimation.details(&self) @dynamic
     => { self.frame_count, self.loop_count };

@@ -91,11 +91,11 @@ fn void offset_less_than_v1_bitfields_header_returns_corrupt_data() @test
 fn void offset_gap_1024_bytes_accepted() @test
 {
     char[] data = $embed("data/offset_gap_1024_valid.bmp");
-    Image img = bmp::decode(mem, data)!!;
+    GfxImage img = bmp::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.type, image::Type.BMP);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.type, image::GfxType.BMP);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
     test::eq(img.data.len, 3);
@@ -119,11 +119,11 @@ fn void offset_gap_truncated_returns_invalid_position() @test
 fn void valid_os2_hsz12_24bpp_1x1() @test
 {
     char[] data = $embed("data/valid_os2_24bpp_1x1.bmp");
-    Image img = bmp::decode(mem, data)!!;
+    GfxImage img = bmp::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.type, image::Type.BMP);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.type, image::GfxType.BMP);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
     test::eq(img.data[0], (char) 0x11);
@@ -134,11 +134,11 @@ fn void valid_os2_hsz12_24bpp_1x1() @test
 fn void valid_v3_hsz56_32bpp_1x1() @test
 {
     char[] data = $embed("data/valid_v3_32bpp_1x1.bmp");
-    Image img = bmp::decode(mem, data)!!;
+    GfxImage img = bmp::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.type, image::Type.BMP);
-    test::eq(img.channel, image::Channel.RGBA);
+    test::eq(img.type, image::GfxType.BMP);
+    test::eq(img.channel, image::GfxChannel.RGBA);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
     test::eq(img.data[0], (char) 0x11);
@@ -150,11 +150,11 @@ fn void valid_v3_hsz56_32bpp_1x1() @test
 fn void valid_v4_hsz108_32bpp_1x1() @test
 {
     char[] data = $embed("data/valid_v4_32bpp_1x1.bmp");
-    Image img = bmp::decode(mem, data)!!;
+    GfxImage img = bmp::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.type, image::Type.BMP);
-    test::eq(img.channel, image::Channel.RGBA);
+    test::eq(img.type, image::GfxType.BMP);
+    test::eq(img.channel, image::GfxChannel.RGBA);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
     test::eq(img.data[0], (char) 0x11);
@@ -166,11 +166,11 @@ fn void valid_v4_hsz108_32bpp_1x1() @test
 fn void valid_v5_hsz124_32bpp_1x1() @test
 {
     char[] data = $embed("data/valid_v5_32bpp_1x1.bmp");
-    Image img = bmp::decode(mem, data)!!;
+    GfxImage img = bmp::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.type, image::Type.BMP);
-    test::eq(img.channel, image::Channel.RGBA);
+    test::eq(img.type, image::GfxType.BMP);
+    test::eq(img.channel, image::GfxChannel.RGBA);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
     test::eq(img.data[0], (char) 0x11);
@@ -262,12 +262,12 @@ fn void os2_offset_less_than_header_returns_corrupt_data() @test
 fn void valid_v5_trailing_bytes_ignored() @test
 {
     char[] data = $embed("data/valid_v5_with_trailing_bytes.bmp");
-    Image img = bmp::decode(mem, data)!!;
+    GfxImage img = bmp::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 1);
     test::eq(img.height, 1);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data[0], (char) 0x11);
     test::eq(img.data[1], (char) 0x22);
     test::eq(img.data[2], (char) 0x33);
@@ -275,10 +275,10 @@ fn void valid_v5_trailing_bytes_ignored() @test
 
 fn void read_valid_file_from_disk() @test
 {
-    Image img = bmp::read(mem, "test/bmp/data/valid_os2_24bpp_1x1.bmp")!!;
+    GfxImage img = bmp::read(mem, "test/bmp/data/valid_os2_24bpp_1x1.bmp")!!;
     defer img.destroy();
 
-    test::eq(img.type, image::Type.BMP);
+    test::eq(img.type, image::GfxType.BMP);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
     test::eq(img.data[0], (char) 0x11);

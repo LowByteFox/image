@@ -6,12 +6,12 @@ import std::gfx::image::png @public;
 fn void adam7_1x1_rgb_single_pass() @test
 {
     char[] data = $embed("data/il_1x1_rgb.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 1);
     test::eq(img.height, 1);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data.len, 3);
     test::eq(img.data[0], (char) 0xAA);
     test::eq(img.data[1], (char) 0xBB);
@@ -21,12 +21,12 @@ fn void adam7_1x1_rgb_single_pass() @test
 fn void adam7_9x9_rgb_crosses_8x8_tile_boundary() @test
 {
     char[] data = $embed("data/il_9x9_rgb.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 9);
     test::eq(img.height, 9);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data.len, 9 * 9 * 3);
 
     for (int y = 0; y < 9; y++)
@@ -44,12 +44,12 @@ fn void adam7_9x9_rgb_crosses_8x8_tile_boundary() @test
 fn void adam7_9x5_gray1_subbyte_packing_per_pass() @test
 {
     char[] data = $embed("data/il_9x5_gray1.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 9);
     test::eq(img.height, 5);
-    test::eq(img.channel, image::Channel.GRAY);
+    test::eq(img.channel, image::GfxChannel.GRAY);
     test::eq(img.data.len, 45);
 
     for (int y = 0; y < 5; y++)
@@ -65,12 +65,12 @@ fn void adam7_9x5_gray1_subbyte_packing_per_pass() @test
 fn void adam7_5x5_indexed4_palette_expansion() @test
 {
     char[] data = $embed("data/il_5x5_idx4.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 5);
     test::eq(img.height, 5);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data.len, 5 * 5 * 3);
 
     for (int y = 0; y < 5; y++)
@@ -89,13 +89,13 @@ fn void adam7_5x5_indexed4_palette_expansion() @test
 fn void adam7_5x5_rgba16_preserves_depth_u16() @test
 {
     char[] data = $embed("data/il_5x5_rgba16.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 5);
     test::eq(img.height, 5);
-    test::eq(img.channel, image::Channel.RGBA);
-    test::eq(img.depth, image::Depth.U16);
+    test::eq(img.channel, image::GfxChannel.RGBA);
+    test::eq(img.depth, image::GfxDepth.U16);
     test::eq(img.data.len, 5 * 5 * 8);
 
     ushort *px = (ushort*) img.data.ptr;
@@ -115,12 +115,12 @@ fn void adam7_5x5_rgba16_preserves_depth_u16() @test
 fn void adam7_5x5_rgb8_with_trns() @test
 {
     char[] data = $embed("data/il_5x5_rgb8_trns.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 5);
     test::eq(img.height, 5);
-    test::eq(img.channel, image::Channel.RGBA);
+    test::eq(img.channel, image::GfxChannel.RGBA);
     test::eq(img.data.len, 5 * 5 * 4);
 
     for (int y = 0; y < 5; y++)

@@ -7,10 +7,10 @@ excuse {
     NOT_FARBFELD
 }
 
-fn Image? decode(Allocator alloc, char[] data) @inline @private
+fn GfxImage? decode(Allocator alloc, char[] data) @inline @private @feat(TESTING)
     => load(alloc, &&io::wrap_bytes(data));
 
-fn Image? read(Allocator alloc, String filename) @inline @private
+fn GfxImage? read(Allocator alloc, String filename) @inline @private @feat(TESTING)
 {
     File file = file::open(filename, "rb")!;
     defer (void) file.close();
@@ -18,9 +18,9 @@ fn Image? read(Allocator alloc, String filename) @inline @private
     return load(alloc, &file);
 }
 
-fn Image? load(Allocator alloc, InStream stream) @private
+fn GfxImage? load(Allocator alloc, InStream stream) @private
 {
-    Image image = {
+    GfxImage image = {
         .type = FARBFELD,
         .channel = RGBA,
         .depth = U16,
@@ -48,7 +48,7 @@ fn Image? load(Allocator alloc, InStream stream) @private
 
     char[] data = alloc::new_array_try(alloc, char, alloc_size)!;
     defer catch alloc::free(alloc, data);
-    Rgba16[] u16 = ((Frame) data).as(Rgba16);
+    Rgba16[] u16 = ((GfxFrame) data).as(Rgba16);
 
     for (sz y = 0; y < image.height; y++) {
         for (sz x = 0; x < image.width; x++) {
@@ -59,7 +59,7 @@ fn Image? load(Allocator alloc, InStream stream) @private
         }
     }
 
-    image.data = (Frame) data;
+    image.data = (GfxFrame) data;
     return image;
 }
 

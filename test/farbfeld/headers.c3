@@ -95,12 +95,12 @@ fn void truncated_15b_height_3b_returns_eof() @test
 fn void valid_1x1_decodes() @test
 {
     char[] data = $embed("data/valid_1x1.ff");
-    Image img = ff::decode(mem, data)!!;
+    GfxImage img = ff::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.type, image::Type.FARBFELD);
-    test::eq(img.channel, image::Channel.RGBA);
-    test::eq(img.depth, image::Depth.U16);
+    test::eq(img.type, image::GfxType.FARBFELD);
+    test::eq(img.channel, image::GfxChannel.RGBA);
+    test::eq(img.depth, image::GfxDepth.U16);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
     test::eq(img.data.len, 8);
@@ -117,12 +117,12 @@ fn void info_bitstruct_flags_zero_initialized() @test
     char[] data = $embed("data/valid_1x1.ff");
     test::eq(poison_stack(), (char) 0xFF);
 
-    Image img = ff::decode(mem, data)!!;
+    GfxImage img = ff::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.type, image::Type.FARBFELD);
-    test::eq(img.channel, image::Channel.RGBA);
-    test::eq(img.depth, image::Depth.U16);
+    test::eq(img.type, image::GfxType.FARBFELD);
+    test::eq(img.channel, image::GfxChannel.RGBA);
+    test::eq(img.depth, image::GfxDepth.U16);
     test::eq(img.is_hdr, false);
     test::eq(img.is_iphone_png, false);
     test::@check(img.anim == null);
@@ -131,10 +131,10 @@ fn void info_bitstruct_flags_zero_initialized() @test
 fn void trailing_bytes_ignored() @test
 {
     char[] data = $embed("data/valid_1x1_trailing.ff");
-    Image img = ff::decode(mem, data)!!;
+    GfxImage img = ff::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.type, image::Type.FARBFELD);
+    test::eq(img.type, image::GfxType.FARBFELD);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
     test::eq(img.data.len, 8);
@@ -194,12 +194,12 @@ fn void test_probe_and_cursor_preservation() @test
 
 fn void read_valid_file_from_disk() @test
 {
-    Image img = ff::read(mem, "test/farbfeld/data/valid_1x1.ff")!!;
+    GfxImage img = ff::read(mem, "test/farbfeld/data/valid_1x1.ff")!!;
     defer img.destroy();
 
-    test::eq(img.type, image::Type.FARBFELD);
-    test::eq(img.channel, image::Channel.RGBA);
-    test::eq(img.depth, image::Depth.U16);
+    test::eq(img.type, image::GfxType.FARBFELD);
+    test::eq(img.channel, image::GfxChannel.RGBA);
+    test::eq(img.depth, image::GfxDepth.U16);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
 
@@ -218,12 +218,12 @@ fn void read_missing_file_returns_not_found() @test
 fn void generic_api_load_from_memory_dispatches_to_farbfeld() @test
 {
     char[] data = $embed("data/valid_1x1.ff");
-    Image img = image::load_from_memory(mem, data)!!;
+    GfxImage img = image::load_from_memory(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.type, image::Type.FARBFELD);
-    test::eq(img.channel, image::Channel.RGBA);
-    test::eq(img.depth, image::Depth.U16);
+    test::eq(img.type, image::GfxType.FARBFELD);
+    test::eq(img.channel, image::GfxChannel.RGBA);
+    test::eq(img.depth, image::GfxDepth.U16);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
     test::@check(img.anim == null);
@@ -237,12 +237,12 @@ fn void generic_api_load_from_memory_dispatches_to_farbfeld() @test
 
 fn void generic_api_load_file_dispatches_to_farbfeld() @test
 {
-    Image img = image::load(mem, "test/farbfeld/data/valid_1x1.ff")!!;
+    GfxImage img = image::load(mem, "test/farbfeld/data/valid_1x1.ff")!!;
     defer img.destroy();
 
-    test::eq(img.type, image::Type.FARBFELD);
-    test::eq(img.channel, image::Channel.RGBA);
-    test::eq(img.depth, image::Depth.U16);
+    test::eq(img.type, image::GfxType.FARBFELD);
+    test::eq(img.channel, image::GfxChannel.RGBA);
+    test::eq(img.depth, image::GfxDepth.U16);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
 }
@@ -257,10 +257,10 @@ fn void generic_api_load_from_stream_at_nonzero_offset() @test
     r.init(&prefixed);
     r.seek(4)!!;
 
-    Image img = image::load_from_stream(mem, &r)!!;
+    GfxImage img = image::load_from_stream(mem, &r)!!;
     defer img.destroy();
 
-    test::eq(img.type, image::Type.FARBFELD);
+    test::eq(img.type, image::GfxType.FARBFELD);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
 

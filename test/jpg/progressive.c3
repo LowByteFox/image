@@ -6,12 +6,12 @@ import std::gfx::image::jpg @public;
 fn void valid_8x8_progressive_gray_dc_only() @test
 {
     char[] data = $embed("data/valid_8x8_prog_gray_dc_only.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.type, image::Type.JPEG);
-    test::eq(img.channel, image::Channel.GRAY);
-    test::eq(img.depth, image::Depth.U8);
+    test::eq(img.type, image::GfxType.JPEG);
+    test::eq(img.channel, image::GfxChannel.GRAY);
+    test::eq(img.depth, image::GfxDepth.U8);
     test::eq(img.width, 8);
     test::eq(img.height, 8);
     test::eq(img.data.len, 64);
@@ -22,12 +22,12 @@ fn void valid_8x8_progressive_gray_dc_only() @test
 fn void valid_8x8_progressive_gray_dc_ac_and_refinement() @test
 {
     char[] data = $embed("data/valid_8x8_prog_gray_dc_ac_refine.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 8);
     test::eq(img.height, 8);
-    test::eq(img.channel, image::Channel.GRAY);
+    test::eq(img.channel, image::GfxChannel.GRAY);
     test::eq(img.data.len, 64);
 
     char[8] expected_r0 = { 167, 166, 164, 162, 160, 157, 156, 155 };
@@ -43,13 +43,13 @@ fn void valid_8x8_progressive_gray_dc_ac_and_refinement() @test
 fn void valid_16x16_progressive_ycbcr420_interleaved_dc_refine() @test
 {
     char[] data = $embed("data/valid_16x16_prog_ycbcr420.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 16);
     test::eq(img.height, 16);
-    test::eq(img.channel, image::Channel.RGB);
-    test::eq(img.depth, image::Depth.U8);
+    test::eq(img.channel, image::GfxChannel.RGB);
+    test::eq(img.depth, image::GfxDepth.U8);
     test::eq(img.data.len, 16 * 16 * 3);
 
     // TL (Y=69, Cb=169, Cr=99) -> (28, 76, 142)

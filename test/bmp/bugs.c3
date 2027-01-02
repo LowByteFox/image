@@ -6,7 +6,7 @@ import std::gfx::image::bmp @public;
 
 fn void assert_decode_rejected(char[] data, String label) @local
 {
-    Image? res = bmp::decode(mem, data);
+    GfxImage? res = bmp::decode(mem, data);
     if (try img = res)
     {
         img.destroy();
@@ -30,12 +30,12 @@ fn char poison_stack() @noinline @local
 fn void bug1_4bpp_width2_decodes_without_oob() @test
 {
     char[] data = $embed("data/bug_4bpp_2x1_oob.bmp");
-    Image img = bmp::decode(mem, data)!!;
+    GfxImage img = bmp::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 2);
     test::eq(img.height, 1);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     // Pixel 0: Red, Pixel 1: Green
     test::eq(img.data[0], (char) 255);
     test::eq(img.data[1], (char) 0);
@@ -49,12 +49,12 @@ fn void bug1_4bpp_width2_decodes_without_oob() @test
 fn void bug1_8bpp_width2_decodes_without_oob() @test
 {
     char[] data = $embed("data/bug_8bpp_2x1_oob.bmp");
-    Image img = bmp::decode(mem, data)!!;
+    GfxImage img = bmp::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 2);
     test::eq(img.height, 1);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data[0], (char) 255);
     test::eq(img.data[1], (char) 0);
     test::eq(img.data[2], (char) 0);
@@ -67,7 +67,7 @@ fn void bug1_8bpp_width2_decodes_without_oob() @test
 fn void bug1_8bpp_width4_no_premature_eof() @test
 {
     char[] data = $embed("data/bug_8bpp_4x1_premature_eof.bmp");
-    Image img = bmp::decode(mem, data)!!;
+    GfxImage img = bmp::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 4);
@@ -111,17 +111,17 @@ fn void bug4_v4_truncated_70b_header_fails_with_eof_not_oom() @test
     test::@error(bmp::decode(mem, data), io::EOF);
 }
 
-// BUG-6: src/decoders/bmp.c3:28 declares `Image image @noinit;` and never initializes
+// BUG-6: src/decoders/bmp.c3:28 declares `GfxImage image @noinit;` and never initializes
 // `depth`, `is_hdr`, or `is_iphone_png`, returning stack garbage.
 fn void bug6_info_bitstruct_flags_zero_initialized() @test
 {
     char[] data = $embed("data/valid_os2_24bpp_1x1.bmp");
     test::eq(poison_stack(), (char) 0xFF);
 
-    Image img = bmp::decode(mem, data)!!;
+    GfxImage img = bmp::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.depth, image::Depth.U8);
+    test::eq(img.depth, image::GfxDepth.U8);
     test::eq(img.is_hdr, false);
     test::eq(img.is_iphone_png, false);
     test::@check(img.anim == null);

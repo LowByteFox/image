@@ -10,9 +10,9 @@ GfxWindow *win;
 char[<4>][] bgbuffer;
 GfxSurface bgsurface;
 bool dirty;
-Image image;
+GfxImage image;
 
-Frame current_frame;
+GfxFrame current_frame;
 Clock anim_clock;
 NanoDuration anim_elapsed;
 NanoDuration anim_delay;
@@ -56,7 +56,7 @@ fn int main(String[] args)
     if (args.len == 0) usage(prog);
     image = image::load(mem, args[0])!!;
     defer image.destroy();
-    current_frame = (Frame) image.data;
+    current_frame = (GfxFrame) image.data;
 
     io::printfn("Image Info:");
     io::printfn("type          = %s", image.type);
@@ -70,7 +70,7 @@ fn int main(String[] args)
 
     if (image.anim)
     {
-        AnimationDetails details = image.anim.details();
+        GfxAnimInfo details = image.anim.details();
         io::printfn("frame_count   = %s", details.frame_count);
         io::printfn("loop_count    = %s", details.loop_count);
     }
@@ -101,7 +101,7 @@ fn int main(String[] args)
 
         /* draw image */
         if (dirty) {
-            Frame pixels = current_frame;
+            GfxFrame pixels = current_frame;
 
             for (int y = 0; y < image.info.height; y++) {
                 for (int x = 0; x < image.info.width; x++) {
@@ -198,9 +198,9 @@ fn bool update_animation()
 
 fn bool step_animation()
 {
-    Animation anim = image.anim;
+    GfxAnimation anim = image.anim;
 
-    NextFrame? res = anim.next();
+    GfxAnimFrame? res = anim.next();
     if (catch err = res)
     {
         if (err != image::NO_MORE_FRAMES)
@@ -209,7 +209,7 @@ fn bool step_animation()
             return false;
         }
 
-        AnimationDetails details = anim.details();
+        GfxAnimInfo details = anim.details();
         anim_loops++;
         if (details.loop_count > 0 && anim_loops >= details.loop_count)
         {
@@ -293,6 +293,10 @@ const Supported[] SUPPORTED = {
     { ".gif       ", "Graphics Interchange Format" },
     { ".jpeg, .jpg", "Joint Photographic Experts Group" },
     { ".qoi       ", "Quite OK Image Format" },
+    { ".pbm, .pgm,", "Netpbm" },
+    { ".ppm, .pnm,", "" },
+    { ".pam       ", "" },
+    /* niche */
     { ".ff        ", "Suckless Farbfeld" },
 } +++ ($feat(WEBP) ?
     (Supported[]) {{".webp       ", "Web Picture"}} :

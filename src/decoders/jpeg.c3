@@ -46,10 +46,10 @@ excuse {
     BAD_DNL_HEIGHT
 }
 
-fn Image? decode(Allocator alloc, char[] data) @inline @private
+fn GfxImage? decode(Allocator alloc, char[] data) @inline @private @feat(TESTING)
     => load(alloc, &&io::wrap_bytes(data));
 
-fn Image? read(Allocator alloc, String filename) @inline @private
+fn GfxImage? read(Allocator alloc, String filename) @inline @private @feat(TESTING)
 {
     File file = file::open(filename, "rb")!;
     defer (void) file.close();
@@ -57,9 +57,9 @@ fn Image? read(Allocator alloc, String filename) @inline @private
     return load(alloc, &file);
 }
 
-fn Image? load(Allocator alloc, InStream stream) @private
+fn GfxImage? load(Allocator alloc, InStream stream) @private
 {
-    Image image = {
+    GfxImage image = {
         .type = JPEG,
         .alloc = alloc,
     };
@@ -259,7 +259,7 @@ fn Image? load(Allocator alloc, InStream stream) @private
         }
     }
 
-    image.data = (Frame) output[:(sz) n * jpeg.info.width * jpeg.info.height];
+    image.data = (GfxFrame) output[:(sz) n * jpeg.info.width * jpeg.info.height];
     image.depth = U8;
     image.channel = n == 3 ? RGB : GRAY;
 
@@ -337,7 +337,7 @@ struct Jpeg @local {
     int[4] order;
     int restart_interval, todo;
 
-    Info *info;
+    GfxInfo *info;
 
     IdctBlock idct_block_kernel;
     YCbCrToRGB ycbcr_to_rgb_kernel;
@@ -1201,7 +1201,7 @@ fn void? process_frame_header(Jpeg *jpeg, InStream stream, Allocator alloc)
     c = stream.read_byte()!;
     if (c != 3 && c != 1 && c != 4) return CORRUPT_JPEG~;
     jpeg.img_n = c;
-    jpeg.info.channel = (Channel) c;
+    jpeg.info.channel = (GfxChannel) c;
 
     for (int i = 0; i < c; i++)
     {

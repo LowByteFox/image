@@ -3,7 +3,7 @@ module std::gfx::image;
 
 import std::io;
 
-interface Loader {
+interface GfxLoader {
     <*
      Test if header matches. Make sure to rewind to the start
 
@@ -17,13 +17,13 @@ interface Loader {
      responsible of allocator allocated InStream, rest assured it's either
      File or ByteReader, nothing else.
     *>
-    fn Image? load(Allocator allocator, InStream stream, bool manage = false);
+    fn GfxImage? load(Allocator allocator, InStream stream, bool manage = false);
 }
 
-Loader[] custom_loaders @private;
+GfxLoader[] custom_loaders @private;
 
 <*
  If you're a library, don't use this. Instead tell the user how in the case
  other loaders are involved.
 *>
-fn void set_loaders(Loader[] loaders) => custom_loaders = loaders;
+fn void set_loaders(GfxLoader[] loaders) => custom_loaders = loaders;

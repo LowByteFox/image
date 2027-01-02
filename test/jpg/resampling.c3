@@ -6,12 +6,12 @@ import std::gfx::image::jpg @public;
 fn void generic_411_32x8_hs4_vs1() @test
 {
     char[] data = $embed("data/res_generic_411_32x8.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 32);
     test::eq(img.height, 8);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data.len, 32 * 8 * 3);
 
     // Block 0 (x=0): (0, 56, 97)
@@ -41,12 +41,12 @@ fn void generic_411_32x8_hs4_vs1() @test
 fn void generic_411_1x1_exact_linebuf_overhang() @test
 {
     char[] data = $embed("data/res_generic_411_1x1.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 1);
     test::eq(img.height, 1);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data.len, 3);
     test::eq(img.data[0], (char) 225);
     test::eq(img.data[1], (char) 167);
@@ -56,12 +56,12 @@ fn void generic_411_1x1_exact_linebuf_overhang() @test
 fn void generic_311_24x8_hs3_vs1() @test
 {
     char[] data = $embed("data/res_generic_311_24x8.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 24);
     test::eq(img.height, 8);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data.len, 24 * 8 * 3);
 
     test::eq(img.data[0], (char) 123);
@@ -82,12 +82,12 @@ fn void generic_311_24x8_hs3_vs1() @test
 fn void generic_4x4_32x32_hs4_vs4() @test
 {
     char[] data = $embed("data/res_generic_4x4_32x32.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 32);
     test::eq(img.height, 32);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data.len, 32 * 32 * 3);
 
     test::eq(img.data[0], (char) 99);
@@ -113,7 +113,7 @@ fn void generic_4x4_32x32_hs4_vs4() @test
 fn void resample_h2_2x2_wlores1_single_sample() @test
 {
     char[] data = $embed("data/res_h2_2x2_wlores1.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 2);
@@ -130,7 +130,7 @@ fn void resample_h2_2x2_wlores1_single_sample() @test
 fn void resample_h2_3x2_wlores2_odd_width() @test
 {
     char[] data = $embed("data/res_h2_3x2_wlores2.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 3);
@@ -148,7 +148,7 @@ fn void resample_h2_3x2_wlores2_odd_width() @test
 fn void resample_h2_32x8_polyphase_chroma_edge() @test
 {
     char[] data = $embed("data/res_h2_32x8_chroma_edge.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 32);
@@ -179,7 +179,7 @@ fn void resample_h2_32x8_polyphase_chroma_edge() @test
 fn void resample_v2_8x32_vertical_chroma_edge() @test
 {
     char[] data = $embed("data/res_v2_8x32_chroma_edge.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 8);
@@ -210,7 +210,7 @@ fn void resample_v2_8x32_vertical_chroma_edge() @test
 fn void resample_hv2_1x1_minimal() @test
 {
     char[] data = $embed("data/res_hv2_1x1.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 1);
@@ -224,7 +224,7 @@ fn void resample_hv2_1x1_minimal() @test
 fn void resample_hv2_2x2_wlores1() @test
 {
     char[] data = $embed("data/res_hv2_2x2_wlores1.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 2);
@@ -241,7 +241,7 @@ fn void resample_hv2_2x2_wlores1() @test
 fn void resample_hv2_32x32_2d_polyphase_chroma_grid() @test
 {
     char[] data = $embed("data/res_hv2_32x32_chroma_grid.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 32);
@@ -293,10 +293,10 @@ fn void resample_hv2_32x32_2d_polyphase_chroma_grid() @test
 fn void colorspace_4comp_no_app14_treated_as_ycbcr() @test
 {
     char[] data = $embed("data/cs_4comp_no_app14_ycbcr.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data.len, 8 * 8 * 3);
     test::eq(img.data[0], (char) 245);
     test::eq(img.data[1], (char) 187);
@@ -306,10 +306,10 @@ fn void colorspace_4comp_no_app14_treated_as_ycbcr() @test
 fn void colorspace_4comp_app14_transform1_treated_as_ycbcr() @test
 {
     char[] data = $embed("data/cs_4comp_app14_t1_ycbcr.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data.len, 8 * 8 * 3);
     test::eq(img.data[0], (char) 245);
     test::eq(img.data[1], (char) 187);
@@ -319,10 +319,10 @@ fn void colorspace_4comp_app14_transform1_treated_as_ycbcr() @test
 fn void colorspace_3comp_jfif_overrides_app14_zero() @test
 {
     char[] data = $embed("data/cs_3comp_jfif_overrides_app14_0.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     // JFIF overrides APP14=0 -> decoded as YCbCr(200,100,160) -> (245,187,150), NOT raw RGB (200,100,160)
     test::eq(img.data[0], (char) 245);
     test::eq(img.data[1], (char) 187);
@@ -332,10 +332,10 @@ fn void colorspace_3comp_jfif_overrides_app14_zero() @test
 fn void colorspace_3comp_rgb_ids_override_jfif() @test
 {
     char[] data = $embed("data/cs_3comp_rgb_ids_with_jfif.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data[0], (char) 45);
     test::eq(img.data[1], (char) 155);
     test::eq(img.data[2], (char) 225);
@@ -344,12 +344,12 @@ fn void colorspace_3comp_rgb_ids_override_jfif() @test
 fn void colorspace_4comp_cmyk_subsampled_420() @test
 {
     char[] data = $embed("data/cs_4comp_cmyk_420.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 16);
     test::eq(img.height, 16);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data.len, 16 * 16 * 3);
 
     test::eq(img.data[0], (char) 157);
@@ -375,12 +375,12 @@ fn void colorspace_4comp_cmyk_subsampled_420() @test
 fn void colorspace_4comp_progressive_cmyk() @test
 {
     char[] data = $embed("data/cs_4comp_prog_cmyk.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 8);
     test::eq(img.height, 8);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data.len, 8 * 8 * 3);
     test::eq(img.data[0], (char) 100);
     test::eq(img.data[1], (char) 50);

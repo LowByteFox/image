@@ -29,7 +29,7 @@ fn void? fast_skip(InStream stream, sz bytes)
     }
 }
 
-fn void vertical_flip(Image *image)
+fn void vertical_flip(GfxImage *image)
 {
     char[2048] temp;
     sz bytes_per_row = (sz) image.width * image.channel.pixel_sz;
@@ -57,7 +57,7 @@ fn void vertical_flip(Image *image)
     }
 }
 
-fn void horizontal_flip(Image *image)
+fn void horizontal_flip(GfxImage *image)
 {
     sz bytes_per_row = (sz) image.width * image.channel.pixel_sz;
 

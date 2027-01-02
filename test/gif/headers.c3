@@ -55,12 +55,12 @@ fn void truncated_gct_returns_eof() @test
 fn void valid_gif87a_1x1() @test
 {
     char[] data = $embed("data/valid_gif87a_1x1.gif");
-    Image img = gif::decode(mem, data)!!;
+    GfxImage img = gif::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.type, image::Type.GIF);
-    test::eq(img.channel, image::Channel.RGBA);
-    test::eq(img.depth, image::Depth.U8);
+    test::eq(img.type, image::GfxType.GIF);
+    test::eq(img.channel, image::GfxChannel.RGBA);
+    test::eq(img.depth, image::GfxDepth.U8);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
     test::eq(img.is_hdr, false);
@@ -76,12 +76,12 @@ fn void valid_gif87a_1x1() @test
 fn void valid_gif89a_1x1() @test
 {
     char[] data = $embed("data/valid_gif89a_1x1.gif");
-    Image img = gif::decode(mem, data)!!;
+    GfxImage img = gif::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.type, image::Type.GIF);
-    test::eq(img.channel, image::Channel.RGBA);
-    test::eq(img.depth, image::Depth.U8);
+    test::eq(img.type, image::GfxType.GIF);
+    test::eq(img.channel, image::GfxChannel.RGBA);
+    test::eq(img.depth, image::GfxDepth.U8);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
     test::eq(img.data.len, 4);
@@ -136,10 +136,10 @@ fn void test_probe_and_cursor_preservation() @test
 
 fn void read_valid_file_from_disk() @test
 {
-    Image img = gif::read(mem, "test/gif/data/valid_gif89a_1x1.gif")!!;
+    GfxImage img = gif::read(mem, "test/gif/data/valid_gif89a_1x1.gif")!!;
     defer img.destroy();
 
-    test::eq(img.type, image::Type.GIF);
+    test::eq(img.type, image::GfxType.GIF);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
     test::eq(img.data[0], (char) 0x00);
@@ -162,7 +162,7 @@ fn void zero_frame_trailer_returns_no_more_frames() @test
 fn void extensions_before_first_frame_skipped() @test
 {
     char[] data = $embed("data/extensions_before_frame.gif");
-    Image img = gif::decode(mem, data)!!;
+    GfxImage img = gif::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 2);
@@ -182,7 +182,7 @@ fn void extensions_before_first_frame_skipped() @test
 fn void two_frames_with_trailing_bytes_decodes_first_frame() @test
 {
     char[] data = $embed("data/two_frames_with_trailing.gif");
-    Image img = gif::decode(mem, data)!!;
+    GfxImage img = gif::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 2);

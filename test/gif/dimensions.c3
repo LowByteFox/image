@@ -30,7 +30,7 @@ fn void descriptor_oob_y_returns_corrupt_gif() @test
 fn void descriptor_zero_width_preserves_background() @test
 {
     char[] data = $embed("data/desc_zero_w.gif");
-    Image img = gif::decode(mem, data)!!;
+    GfxImage img = gif::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 2);
@@ -49,7 +49,7 @@ fn void descriptor_zero_width_preserves_background() @test
 fn void descriptor_zero_height_preserves_background() @test
 {
     char[] data = $embed("data/desc_zero_h.gif");
-    Image img = gif::decode(mem, data)!!;
+    GfxImage img = gif::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 2);
@@ -68,7 +68,7 @@ fn void descriptor_zero_height_preserves_background() @test
 fn void odd_dimensions_3x5() @test
 {
     char[] data = $embed("data/valid_odd_3x5.gif");
-    Image img = gif::decode(mem, data)!!;
+    GfxImage img = gif::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 3);

@@ -6,11 +6,11 @@ import std::gfx::image::ff @public;
 fn void big_endian_16bit_rgba_channel_order_and_host_endian_storage() @test
 {
     char[] data = $embed("data/valid_1x1.ff");
-    Image img = ff::decode(mem, data)!!;
+    GfxImage img = ff::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.channel, image::Channel.RGBA);
-    test::eq(img.depth, image::Depth.U16);
+    test::eq(img.channel, image::GfxChannel.RGBA);
+    test::eq(img.depth, image::GfxDepth.U16);
     test::eq(img.data.len, 8);
 
     // File bytes are BE: 01 02 | 03 04 | 05 06 | 07 08
@@ -30,7 +30,7 @@ fn void big_endian_16bit_rgba_channel_order_and_host_endian_storage() @test
 fn void u16_boundary_values_and_zero_alpha_preserved() @test
 {
     char[] data = $embed("data/pixels_boundaries_4x1.ff");
-    Image img = ff::decode(mem, data)!!;
+    GfxImage img = ff::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 4);
@@ -68,7 +68,7 @@ fn void super_luminous_rgb_gt_alpha_preserved_verbatim() @test
 {
     // Farbfeld uses premultiplied alpha by convention, but decoder must preserve raw 16-bit values untouched.
     char[] data = $embed("data/pixels_super_luminous_1x1.ff");
-    Image img = ff::decode(mem, data)!!;
+    GfxImage img = ff::decode(mem, data)!!;
     defer img.destroy();
 
     Rgba16 *px = (Rgba16*) img.data.ptr;
@@ -81,7 +81,7 @@ fn void super_luminous_rgb_gt_alpha_preserved_verbatim() @test
 fn void frame_as_macro_computes_exact_lengths_for_all_types() @test
 {
     char[] data = $embed("data/pixels_boundaries_4x1.ff");
-    Image img = ff::decode(mem, data)!!;
+    GfxImage img = ff::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.data.len, 32);
@@ -95,7 +95,7 @@ fn void frame_as_macro_computes_exact_lengths_for_all_types() @test
     test::eq(rgba16[2][3], (ushort) 0x00FF);
 
     char[24] buf; // divisible by 1, 2, 3, 4, 8
-    Frame f = (Frame) &buf;
+    GfxFrame f = (GfxFrame) &buf;
     test::eq(f.as(Gray8).len, 24);
     test::eq(f.as(GrayAlpha8).len, 12);
     test::eq(f.as(Rgb8).len, 8);

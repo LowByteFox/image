@@ -24,7 +24,7 @@ fn void zero_width_and_height_rejected() @test
 fn void horizontal_flip_1x1_preserves_pixel() @test
 {
     char[] data = $embed("data/hflip_1x1_24bpp.tga");
-    Image img = tga::decode(mem, data)!!;
+    GfxImage img = tga::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 1);
@@ -37,7 +37,7 @@ fn void horizontal_flip_1x1_preserves_pixel() @test
 fn void horizontal_flip_2x1_even_width() @test
 {
     char[] data = $embed("data/hflip_2x1_24bpp.tga");
-    Image img = tga::decode(mem, data)!!;
+    GfxImage img = tga::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 2);
@@ -55,7 +55,7 @@ fn void horizontal_flip_2x1_even_width() @test
 fn void horizontal_flip_3x1_odd_width_preserves_middle() @test
 {
     char[] data = $embed("data/hflip_3x1_24bpp.tga");
-    Image img = tga::decode(mem, data)!!;
+    GfxImage img = tga::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 3);
@@ -108,7 +108,7 @@ fn void dim_256x256_uncomp_rgb24_bgr_swap_above_64k_pixels() @test
         buf[18 + i * 3 + 2] = 0x11; // R
     }
 
-    Image img = tga::decode(mem, buf)!!;
+    GfxImage img = tga::decode(mem, buf)!!;
     defer img.destroy();
 
     test::eq(img.data[0], (char) 0x11);
@@ -129,7 +129,7 @@ fn void dim_256x257_uncomp_gray8_above_64k_pixels() @test
     write_tga_header(buf, 0, 3, 0, 0, 256, 257, 8, 0x20);
     for (sz i = 0; i < pixels; i++) buf[18 + i] = 0x55;
 
-    Image img = tga::decode(mem, buf)!!;
+    GfxImage img = tga::decode(mem, buf)!!;
     defer img.destroy();
 
     test::eq(img.data[0], (char) 0x55);
@@ -147,7 +147,7 @@ fn void dim_256x256_uncomp_indexed8_above_64k_pixels() @test
     buf[18] = 0x77;
     for (sz i = 0; i < pixels; i++) buf[19 + i] = 0;
 
-    Image img = tga::decode(mem, buf)!!;
+    GfxImage img = tga::decode(mem, buf)!!;
     defer img.destroy();
 
     test::eq(img.data[0], (char) 0x77);
@@ -157,7 +157,7 @@ fn void dim_256x256_uncomp_indexed8_above_64k_pixels() @test
 fn void dim_256x256_rle_gray8_above_64k_pixels() @test
 {
     char[] data = $embed("data/bug4_256x256_rle_gray8.tga");
-    Image img = tga::decode(mem, data)!!;
+    GfxImage img = tga::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.data.len, (sz) 256 * 256);

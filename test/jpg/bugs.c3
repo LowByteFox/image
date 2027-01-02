@@ -6,7 +6,7 @@ import std::gfx::image::jpg @public;
 
 fn void assert_decode_rejected(char[] data, String label) @local
 {
-    Image? res = jpg::decode(mem, data);
+    GfxImage? res = jpg::decode(mem, data);
     if (try img = res)
     {
         img.destroy();
@@ -21,10 +21,10 @@ fn void assert_decode_rejected(char[] data, String label) @local
 fn void bug1_huffman_table_index_1_does_not_corrupt_struct() @test
 {
     char[] data = $embed("data/valid_1x1_ycbcr444.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data.len, 3);
     test::eq(img.data[0], (char) 245);
     test::eq(img.data[1], (char) 187);
@@ -35,12 +35,12 @@ fn void bug1_huffman_table_index_1_does_not_corrupt_struct() @test
 fn void bug1_huffman_table_index_2_does_not_smash_stack() @test
 {
     char[] data = $embed("data/valid_8x8_ycbcr444_huff_table2.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 8);
     test::eq(img.height, 8);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data[0], (char) 160);
     test::eq(img.data[1], (char) 160);
     test::eq(img.data[2], (char) 160);
@@ -51,7 +51,7 @@ fn void bug1_huffman_table_index_2_does_not_smash_stack() @test
 fn void bug2_interleaved_block_offset_adds_x2() @test
 {
     char[] data = $embed("data/valid_16x16_ycbcr444_quads.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     sz br = (12 * 16 + 12) * 3;
@@ -65,10 +65,10 @@ fn void bug2_interleaved_block_offset_adds_x2() @test
 fn void bug3_load_populates_data_depth_and_frees_components() @test
 {
     char[] data = $embed("data/valid_1x1_gray.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.depth, image::Depth.U8);
+    test::eq(img.depth, image::GfxDepth.U8);
     test::eq(img.data.len, 1);
     test::eq(img.data[0], (char) 180);
 }
@@ -78,7 +78,7 @@ fn void bug3_load_populates_data_depth_and_frees_components() @test
 fn void bug4_idct_block_width16_no_slice_oob() @test
 {
     char[] data = $embed("data/valid_16x8_gray.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.data[0], (char) 64);
@@ -91,7 +91,7 @@ fn void bug4_idct_block_width16_no_slice_oob() @test
 fn void bug6_progressive_raw_coeff_separate_allocation() @test
 {
     char[] data = $embed("data/valid_8x8_prog_gray_dc_only.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 8);
@@ -105,7 +105,7 @@ fn void bug6_progressive_raw_coeff_separate_allocation() @test
 fn void bug8_sos_header_length_formula_uses_plus() @test
 {
     char[] data = $embed("data/valid_1x1_gray.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 1);
@@ -131,7 +131,7 @@ fn void bug9_vertical_sampling_v_five_rejected() @test
 fn void bug10_11_huffman_shift_and_extend_receive_mask() @test
 {
     char[] data = $embed("data/valid_16x16_gray.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.data[0 * 16 + 0], (char) 32);
@@ -145,7 +145,7 @@ fn void bug10_11_huffman_shift_and_extend_receive_mask() @test
 fn void bug12_slow_ac_run_advances_by_r_not_3() @test
 {
     char[] data = $embed("data/valid_8x8_gray_slow_ac.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     char[8] expected = { 180, 172, 157, 138, 118, 99, 84, 76 };
@@ -160,7 +160,7 @@ fn void bug12_slow_ac_run_advances_by_r_not_3() @test
 fn void bug13_20_reset_marker_none_and_skip_stuffed_junk() @test
 {
     char[] data = $embed("data/valid_8x8_gray_trailing_stuffed_junk.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.data[0], (char) 150);
@@ -172,7 +172,7 @@ fn void bug13_20_reset_marker_none_and_skip_stuffed_junk() @test
 fn void bug14_15_progressive_ac_shift_and_get_bit_refinement() @test
 {
     char[] data = $embed("data/valid_8x8_prog_gray_dc_ac_refine.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.data[0], (char) 167);
@@ -186,7 +186,7 @@ fn void bug14_15_progressive_ac_shift_and_get_bit_refinement() @test
 fn void bug16_17_ycbcr_and_resample_no_8bit_char_overflow() @test
 {
     char[] data = $embed("data/valid_16x16_ycbcr420_bright_chroma.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     sz tl = (2 * 16 + 2) * 3;
@@ -210,7 +210,7 @@ fn void bug18_dht_length_1_rejected_without_underflow() @test
 }
 
 // BUG-19a: decode_header() (:892) returns success when `!process_marker(...)` returns false
-// (e.g. DQT length mismatch), so SOI + bad DQT + EOI succeeds with an empty Image instead of CORRUPT_JPEG.
+// (e.g. DQT length mismatch), so SOI + bad DQT + EOI succeeds with an empty GfxImage instead of CORRUPT_JPEG.
 fn void bug19_dqt_length_mismatch_rejected() @test
 {
     char[] data = $embed("data/bad_dqt_len_mismatch.jpg");

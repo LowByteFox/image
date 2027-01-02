@@ -21,7 +21,7 @@ excuse {
  Load an image from a file,
  ensure the allocator outlives the image
 *>
-fn Image? load(Allocator allocator, String path)
+fn GfxImage? load(Allocator allocator, String path)
 {
     File *on_heap = alloc::new_try(allocator, File)!;
     defer catch alloc::free(allocator, on_heap);
@@ -29,7 +29,7 @@ fn Image? load(Allocator allocator, String path)
     *on_heap = file::open(path, "rb")!;
     defer catch (void) on_heap.close();
 
-    Image res = load_from_stream(allocator, on_heap, true)!;
+    GfxImage res = load_from_stream(allocator, on_heap, true)!;
 
     /* Loaded as a static image, no need to hold this */
     if (!res.anim)
@@ -45,13 +45,13 @@ fn Image? load(Allocator allocator, String path)
  Load an image from memory,
  ensure the allocator and the buffer outlives the image
 *>
-fn Image? load_from_memory(Allocator allocator, char[] buffer)
+fn GfxImage? load_from_memory(Allocator allocator, char[] buffer)
 {
     ByteReader *on_heap = alloc::new_try(allocator, ByteReader)!;
     defer catch alloc::free(allocator, on_heap);
 
     *on_heap = io::wrap_bytes(buffer);
-    Image res = load_from_stream(allocator, on_heap, true)!;
+    GfxImage res = load_from_stream(allocator, on_heap, true)!;
 
     /* Loaded as a static image, no need to hold this */
     if (!res.anim) alloc::free(allocator, on_heap);
@@ -68,7 +68,7 @@ fn Image? load_from_memory(Allocator allocator, char[] buffer)
  @require &stream.seek != null : "Stream has to be seekable"
  @require &stream.cursor != null : "Stream has to tell cursor position"
 *>
-fn Image? load_from_stream(Allocator allocator, InStream stream,
+fn GfxImage? load_from_stream(Allocator allocator, InStream stream,
     bool internally_owned = false)
 {
     foreach (l : custom_loaders)

@@ -21,7 +21,7 @@ excuse {
     NO_MORE_FRAMES
 }
 
-enum Channel : char(int pixel_sz) {
+enum GfxChannel : char(int pixel_sz) {
     UNKNOWN { 0 },
 
     GRAY { 1 },
@@ -30,13 +30,13 @@ enum Channel : char(int pixel_sz) {
     RGBA { 4 }
 }
 
-enum Depth : char(int bytes) {
+enum GfxDepth : char(int bytes) {
     UNKNOWN { 0 },
     U8 { 1 },
     U16 { 2 },
 }
 
-enum Type : char {
+enum GfxType : char {
     UNKNOWN,
     BMP,
     TGA,
@@ -51,10 +51,10 @@ enum Type : char {
     CUSTOM /* for custom loaders */
 }
 
-struct Info {
-    Type type;
-    Channel channel;
-    Depth depth;
+struct GfxInfo {
+    GfxType type;
+    GfxChannel channel;
+    GfxDepth depth;
 
     int width, height;
 
@@ -70,46 +70,39 @@ alias Rgb8 = char[<3>];
 alias Rgba8 = char[<4>];
 alias Rgba16 = ushort[<4>];
 
-typedef Frame = inline char[];
+typedef GfxFrame = inline char[];
 
 <*
  @require type_any_of($Type, Gray8, GrayAlpha8, Rgb8, Rgba8, Rgba16) : "Only use supported type"
 *>
-macro Frame.as(self, $Type) => (($Type*) self.ptr)[:self.len / $Type::size];
+macro GfxFrame.as(self, $Type) => (($Type*) self.ptr)[:self.len / $Type::size];
 
-struct NextFrame {
-    Frame frame;
+struct GfxAnimFrame {
+    GfxFrame frame;
     Duration show_for;
 }
 
-struct AnimationDetails {
+struct GfxAnimInfo {
     int frame_count, loop_count;
 }
 
-interface Animation {
-    fn NextFrame? next();
+interface GfxAnimation {
+    fn GfxAnimFrame? next();
     fn void? reset();
     fn void destroy();
 
-    fn AnimationDetails details();
+    fn GfxAnimInfo details();
 }
 
-struct Image {
-    inline Info info;
-    Frame data;
+struct GfxImage {
+    inline GfxInfo info;
+    GfxFrame data;
 
     Allocator alloc;
-    Animation anim;
+    GfxAnimation anim;
 }
 
-struct BakedAnimation {
-    Frame[] frames;
-    Duration[] delays;
-    <* 0 means infinite, N means N times *>
-    int loop_count;
-}
-
-fn void Image.destroy(&self)
+fn void GfxImage.destroy(&self)
 {
     if (self.data) 
     {

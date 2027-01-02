@@ -9,10 +9,10 @@ excuse {
     UNSUPPORTED_CHANNEL,
 }
 
-fn Image? decode(Allocator alloc, char[] data) @inline @private
+fn GfxImage? decode(Allocator alloc, char[] data) @inline @private @feat(TESTING)
     => load(alloc, &&io::wrap_bytes(data));
 
-fn Image? read(Allocator alloc, String filename) @inline @private
+fn GfxImage? read(Allocator alloc, String filename) @inline @private @feat(TESTING)
 {
     File file = file::open(filename, "rb")!;
     defer (void) file.close();
@@ -20,9 +20,9 @@ fn Image? read(Allocator alloc, String filename) @inline @private
     return load(alloc, &file);
 }
 
-fn Image? load(Allocator alloc, InStream stream) @private
+fn GfxImage? load(Allocator alloc, InStream stream) @private
 {
-    Image image = {
+    GfxImage image = {
         .alloc = alloc
     };
 
@@ -40,7 +40,7 @@ fn Image? load(Allocator alloc, InStream stream) @private
     ushort w = io::read_le_ushort(stream)!;
     ushort h = io::read_le_ushort(stream)!;
     int bpp = stream.read_byte()!;
-    Channel comp;
+    GfxChannel comp;
     bool is_rgb16 = false;
     char desc = stream.read_byte()!;
 
@@ -175,7 +175,7 @@ fn Image? load(Allocator alloc, InStream stream) @private
         };
     }
 
-    image.data = (Frame) data;
+    image.data = (GfxFrame) data;
 
     if (desc & 0x10) image::horizontal_flip(&image);
     if (!(desc & 0x20)) image::vertical_flip(&image);
@@ -196,7 +196,7 @@ fn Image? load(Allocator alloc, InStream stream) @private
 }
 
 /* utils */
-fn Channel get_comp(int bpp, bool is_gray, bool *is_rgb16) @local
+fn GfxChannel get_comp(int bpp, bool is_gray, bool *is_rgb16) @local
 {
     if (is_rgb16) *is_rgb16 = false;
     if (is_gray && bpp == 16) return GRAY_ALPHA;
@@ -218,7 +218,7 @@ fn bool is_tga(InStream stream) @local
 {
     int w, h, type, bpp, cmap_bpp, cmap_type;
     sz size;
-    Channel comp;
+    GfxChannel comp;
 
     if (catch stream.read_byte()) return false; /* discard offset */
     cmap_type = stream.read_byte() ?? 2;

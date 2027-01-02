@@ -5,12 +5,12 @@ import std::gfx::image::png @public;
 
 fn void verify_row0_rgb(char[] data) @local
 {
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 4);
     test::eq(img.height, 1);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data.len, 12);
 
     char[12] expected = {
@@ -53,13 +53,13 @@ fn void first_row_filter_paeth() @test
 fn void multirow_16bit_rgb_all_5_filters() @test
 {
     char[] data = $embed("data/flt_16bit_all5_3x5_rgb.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 3);
     test::eq(img.height, 5);
-    test::eq(img.channel, image::Channel.RGB);
-    test::eq(img.depth, image::Depth.U16);
+    test::eq(img.channel, image::GfxChannel.RGB);
+    test::eq(img.depth, image::GfxDepth.U16);
     test::eq(img.data.len, 3 * 5 * 6);
 
     ushort *px = (ushort*) img.data.ptr;
@@ -78,12 +78,12 @@ fn void multirow_16bit_rgb_all_5_filters() @test
 fn void multirow_rgba_all_5_filters_high_avg_and_paeth_ties() @test
 {
     char[] data = $embed("data/flt_rgba_all5_4x5.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 4);
     test::eq(img.height, 5);
-    test::eq(img.channel, image::Channel.RGBA);
+    test::eq(img.channel, image::GfxChannel.RGBA);
     test::eq(img.data.len, 80);
 
     char[80] expected = {

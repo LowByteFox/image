@@ -74,13 +74,13 @@ fn void rgba_depth_4_rejected() @test
 fn void gray_1bit_9x2_ignores_trailing_padding_bits() @test
 {
     char[] data = $embed("data/cd_gray1_9x2.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 9);
     test::eq(img.height, 2);
-    test::eq(img.channel, image::Channel.GRAY);
-    test::eq(img.depth, image::Depth.U8);
+    test::eq(img.channel, image::GfxChannel.GRAY);
+    test::eq(img.depth, image::GfxDepth.U8);
     test::eq(img.data.len, 18);
 
     char[18] expected = {
@@ -96,12 +96,12 @@ fn void gray_1bit_9x2_ignores_trailing_padding_bits() @test
 fn void gray_2bit_5x2_scales_to_00_55_aa_ff() @test
 {
     char[] data = $embed("data/cd_gray2_5x2.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 5);
     test::eq(img.height, 2);
-    test::eq(img.channel, image::Channel.GRAY);
+    test::eq(img.channel, image::GfxChannel.GRAY);
     test::eq(img.data.len, 10);
 
     char[10] expected = {
@@ -117,12 +117,12 @@ fn void gray_2bit_5x2_scales_to_00_55_aa_ff() @test
 fn void gray_4bit_3x2_scales_by_0x11_and_ignores_odd_nibble() @test
 {
     char[] data = $embed("data/cd_gray4_3x2.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 3);
     test::eq(img.height, 2);
-    test::eq(img.channel, image::Channel.GRAY);
+    test::eq(img.channel, image::GfxChannel.GRAY);
     test::eq(img.data.len, 6);
 
     char[6] expected = { 0x00, 0xFF, 0x77, 0xAA, 0x55, 0x33 };
@@ -135,11 +135,11 @@ fn void gray_4bit_3x2_scales_by_0x11_and_ignores_odd_nibble() @test
 fn void gray_8bit_3x1() @test
 {
     char[] data = $embed("data/cd_gray8_3x1.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.channel, image::Channel.GRAY);
-    test::eq(img.depth, image::Depth.U8);
+    test::eq(img.channel, image::GfxChannel.GRAY);
+    test::eq(img.depth, image::GfxDepth.U8);
     test::eq(img.data.len, 3);
     test::eq(img.data[0], (char) 0x00);
     test::eq(img.data[1], (char) 0x7F);
@@ -149,13 +149,13 @@ fn void gray_8bit_3x1() @test
 fn void gray_16bit_2x2() @test
 {
     char[] data = $embed("data/cd_gray16_2x2.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 2);
     test::eq(img.height, 2);
-    test::eq(img.channel, image::Channel.GRAY);
-    test::eq(img.depth, image::Depth.U16);
+    test::eq(img.channel, image::GfxChannel.GRAY);
+    test::eq(img.depth, image::GfxDepth.U16);
     test::eq(img.data.len, 8);
 
     ushort *px = (ushort*) img.data.ptr;
@@ -168,11 +168,11 @@ fn void gray_16bit_2x2() @test
 fn void rgb_8bit_2x1() @test
 {
     char[] data = $embed("data/cd_rgb8_2x1.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.channel, image::Channel.RGB);
-    test::eq(img.depth, image::Depth.U8);
+    test::eq(img.channel, image::GfxChannel.RGB);
+    test::eq(img.depth, image::GfxDepth.U8);
     test::eq(img.data.len, 6);
     test::eq(img.data[0], (char) 10);
     test::eq(img.data[1], (char) 20);
@@ -185,11 +185,11 @@ fn void rgb_8bit_2x1() @test
 fn void rgb_16bit_2x1() @test
 {
     char[] data = $embed("data/cd_rgb16_2x1.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.channel, image::Channel.RGB);
-    test::eq(img.depth, image::Depth.U16);
+    test::eq(img.channel, image::GfxChannel.RGB);
+    test::eq(img.depth, image::GfxDepth.U16);
     test::eq(img.data.len, 12);
 
     ushort *px = (ushort*) img.data.ptr;
@@ -204,11 +204,11 @@ fn void rgb_16bit_2x1() @test
 fn void gray_alpha_8bit_2x1() @test
 {
     char[] data = $embed("data/cd_ga8_2x1.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.channel, image::Channel.GRAY_ALPHA);
-    test::eq(img.depth, image::Depth.U8);
+    test::eq(img.channel, image::GfxChannel.GRAY_ALPHA);
+    test::eq(img.depth, image::GfxDepth.U8);
     test::eq(img.data.len, 4);
     test::eq(img.data[0], (char) 0x10);
     test::eq(img.data[1], (char) 0x00);
@@ -219,11 +219,11 @@ fn void gray_alpha_8bit_2x1() @test
 fn void gray_alpha_16bit_2x1() @test
 {
     char[] data = $embed("data/cd_ga16_2x1.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.channel, image::Channel.GRAY_ALPHA);
-    test::eq(img.depth, image::Depth.U16);
+    test::eq(img.channel, image::GfxChannel.GRAY_ALPHA);
+    test::eq(img.depth, image::GfxDepth.U16);
     test::eq(img.data.len, 8);
 
     ushort *px = (ushort*) img.data.ptr;
@@ -236,11 +236,11 @@ fn void gray_alpha_16bit_2x1() @test
 fn void rgba_8bit_2x1() @test
 {
     char[] data = $embed("data/cd_rgba8_2x1.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.channel, image::Channel.RGBA);
-    test::eq(img.depth, image::Depth.U8);
+    test::eq(img.channel, image::GfxChannel.RGBA);
+    test::eq(img.depth, image::GfxDepth.U8);
     test::eq(img.data.len, 8);
     test::eq(img.data[0], (char) 0xFF);
     test::eq(img.data[1], (char) 0x00);
@@ -255,11 +255,11 @@ fn void rgba_8bit_2x1() @test
 fn void rgba_16bit_2x1() @test
 {
     char[] data = $embed("data/cd_rgba16_2x1.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.channel, image::Channel.RGBA);
-    test::eq(img.depth, image::Depth.U16);
+    test::eq(img.channel, image::GfxChannel.RGBA);
+    test::eq(img.depth, image::GfxDepth.U16);
     test::eq(img.data.len, 16);
 
     ushort *px = (ushort*) img.data.ptr;
@@ -276,10 +276,10 @@ fn void rgba_16bit_2x1() @test
 fn void indexed_1bit_3x1() @test
 {
     char[] data = $embed("data/cd_idx1_3x1.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data.len, 9);
     int[3] idxs = { 0, 1, 0 };
     for (int k = 0; k < 3; k++)
@@ -294,10 +294,10 @@ fn void indexed_1bit_3x1() @test
 fn void indexed_2bit_5x1() @test
 {
     char[] data = $embed("data/cd_idx2_5x1.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data.len, 15);
     int[5] idxs = { 0, 1, 2, 3, 2 };
     for (int k = 0; k < 5; k++)
@@ -312,10 +312,10 @@ fn void indexed_2bit_5x1() @test
 fn void indexed_4bit_3x1() @test
 {
     char[] data = $embed("data/cd_idx4_3x1.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data.len, 9);
     int[3] idxs = { 1, 10, 15 };
     for (int k = 0; k < 3; k++)
@@ -330,10 +330,10 @@ fn void indexed_4bit_3x1() @test
 fn void indexed_8bit_3x1() @test
 {
     char[] data = $embed("data/cd_idx8_3x1.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data.len, 9);
     int[3] idxs = { 0, 7, 15 };
     for (int k = 0; k < 3; k++)
@@ -370,10 +370,10 @@ fn void indexed_missing_plte_rejected() @test
 fn void rgb8_with_optional_plte_accepted() @test
 {
     char[] data = $embed("data/cd_rgb8_with_optional_plte.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data[0], (char) 0x11);
     test::eq(img.data[1], (char) 0x22);
     test::eq(img.data[2], (char) 0x33);
@@ -382,10 +382,10 @@ fn void rgb8_with_optional_plte_accepted() @test
 fn void trns_gray1_scales_and_sets_alpha() @test
 {
     char[] data = $embed("data/cd_trns_gray1_2x1.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.channel, image::Channel.GRAY_ALPHA);
+    test::eq(img.channel, image::GfxChannel.GRAY_ALPHA);
     test::eq(img.data.len, 4);
     test::eq(img.data[0], (char) 0x00);
     test::eq(img.data[1], (char) 0xFF);
@@ -396,10 +396,10 @@ fn void trns_gray1_scales_and_sets_alpha() @test
 fn void trns_gray2_scales_and_sets_alpha() @test
 {
     char[] data = $embed("data/cd_trns_gray2_4x1.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.channel, image::Channel.GRAY_ALPHA);
+    test::eq(img.channel, image::GfxChannel.GRAY_ALPHA);
     test::eq(img.data.len, 8);
     char[8] expected = { 0x00, 0xFF, 0x55, 0xFF, 0xAA, 0x00, 0xFF, 0xFF };
     for (sz i = 0; i < expected.len; i++)
@@ -411,11 +411,11 @@ fn void trns_gray2_scales_and_sets_alpha() @test
 fn void trns_gray16_expands_to_gray_alpha16() @test
 {
     char[] data = $embed("data/cd_trns_gray16_2x1.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.channel, image::Channel.GRAY_ALPHA);
-    test::eq(img.depth, image::Depth.U16);
+    test::eq(img.channel, image::GfxChannel.GRAY_ALPHA);
+    test::eq(img.depth, image::GfxDepth.U16);
     test::eq(img.data.len, 8);
 
     ushort *px = (ushort*) img.data.ptr;

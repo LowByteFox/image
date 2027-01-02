@@ -3,11 +3,11 @@ module test::farbfeld::dimensions;
 import std::gfx::image;
 import std::gfx::image::ff @public;
 
-fn void verify_pattern(Image *img, int w, int h) @local
+fn void verify_pattern(GfxImage *img, int w, int h) @local
 {
-    test::eq(img.type, image::Type.FARBFELD);
-    test::eq(img.channel, image::Channel.RGBA);
-    test::eq(img.depth, image::Depth.U16);
+    test::eq(img.type, image::GfxType.FARBFELD);
+    test::eq(img.channel, image::GfxChannel.RGBA);
+    test::eq(img.depth, image::GfxDepth.U16);
     test::eq(img.width, w);
     test::eq(img.height, h);
     test::eq(img.data.len, (sz) w * h * 8);
@@ -83,7 +83,7 @@ fn void max_dimensions_product_returns_out_of_memory() @test
 fn void rectangular_3x2_row_major_order() @test
 {
     char[] data = $embed("data/dim_3x2.ff");
-    Image img = ff::decode(mem, data)!!;
+    GfxImage img = ff::decode(mem, data)!!;
     defer img.destroy();
 
     verify_pattern(&img, 3, 2);
@@ -92,7 +92,7 @@ fn void rectangular_3x2_row_major_order() @test
 fn void rectangular_2x3_row_major_order() @test
 {
     char[] data = $embed("data/dim_2x3.ff");
-    Image img = ff::decode(mem, data)!!;
+    GfxImage img = ff::decode(mem, data)!!;
     defer img.destroy();
 
     verify_pattern(&img, 2, 3);
@@ -101,7 +101,7 @@ fn void rectangular_2x3_row_major_order() @test
 fn void single_row_5x1_decodes() @test
 {
     char[] data = $embed("data/dim_5x1.ff");
-    Image img = ff::decode(mem, data)!!;
+    GfxImage img = ff::decode(mem, data)!!;
     defer img.destroy();
 
     verify_pattern(&img, 5, 1);
@@ -110,7 +110,7 @@ fn void single_row_5x1_decodes() @test
 fn void single_column_1x5_decodes() @test
 {
     char[] data = $embed("data/dim_1x5.ff");
-    Image img = ff::decode(mem, data)!!;
+    GfxImage img = ff::decode(mem, data)!!;
     defer img.destroy();
 
     verify_pattern(&img, 1, 5);
@@ -119,7 +119,7 @@ fn void single_column_1x5_decodes() @test
 fn void odd_7x3_decodes_without_padding_or_flip() @test
 {
     char[] data = $embed("data/dim_7x3.ff");
-    Image img = ff::decode(mem, data)!!;
+    GfxImage img = ff::decode(mem, data)!!;
     defer img.destroy();
 
     verify_pattern(&img, 7, 3);
@@ -128,7 +128,7 @@ fn void odd_7x3_decodes_without_padding_or_flip() @test
 fn void larger_32x16_decodes() @test
 {
     char[] data = $embed("data/dim_32x16.ff");
-    Image img = ff::decode(mem, data)!!;
+    GfxImage img = ff::decode(mem, data)!!;
     defer img.destroy();
 
     verify_pattern(&img, 32, 16);

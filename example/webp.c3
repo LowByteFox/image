@@ -10,7 +10,7 @@ excuse {
     INTERNAL_WEBP_ERROR
 }
 
-struct WebpLoader (Loader) {
+struct WebpLoader (GfxLoader) {
     WebPAnimDecoder *decoder;
     WebPAnimInfo info;
 }
@@ -36,10 +36,10 @@ fn bool? WebpLoader.test(&self, InStream stream) @dynamic
     return false;
 }
 
-fn Image? WebpLoader.load(&self, Allocator alloc, InStream stream, bool manage)
+fn GfxImage? WebpLoader.load(&self, Allocator alloc, InStream stream, bool manage)
     @dynamic
 {
-    Image image = {
+    GfxImage image = {
         .alloc = alloc,
         .type = CUSTOM,
         .channel = RGBA,
@@ -56,7 +56,7 @@ fn Image? WebpLoader.load(&self, Allocator alloc, InStream stream, bool manage)
     sz canvas_size = (sz) image.width * image.height * image.channel.pixel_sz;
 
     int ms;
-    image.data = (Frame) alloc::clone_slice(alloc, next_frame(self.decoder,
+    image.data = (GfxFrame) alloc::clone_slice(alloc, next_frame(self.decoder,
         canvas_size, &ms))!;
 
     if (self.info.frame_count == 1)
@@ -105,7 +105,7 @@ fn Image? WebpLoader.load(&self, Allocator alloc, InStream stream, bool manage)
     return image;
 }
 
-struct WebpAnimation (Animation) @local
+struct WebpAnimation (GfxAnimation) @local
 {
     Allocator alloc;
     WebPAnimDecoder *decoder;
@@ -117,7 +117,7 @@ struct WebpAnimation (Animation) @local
     char[] buffer;
 }
 
-fn NextFrame? WebpAnimation.next(&self) @dynamic
+fn GfxAnimFrame? WebpAnimation.next(&self) @dynamic
 {
     int ts;
     char[] frame = next_frame(self.decoder, self.canvas, &ts)!;
@@ -125,7 +125,7 @@ fn NextFrame? WebpAnimation.next(&self) @dynamic
     defer self.prev_ts = ts;
 
     return {
-        .frame = (Frame) frame,
+        .frame = (GfxFrame) frame,
         .show_for = time::ms((long) ts - self.prev_ts)
     };
 }
@@ -144,7 +144,7 @@ fn void WebpAnimation.destroy(&self) @dynamic
     alloc::free(self.alloc, self);
 }
 
-fn AnimationDetails WebpAnimation.details(&self) @dynamic => { self.frame_count, self.loop_count };
+fn GfxAnimInfo WebpAnimation.details(&self) @dynamic => { self.frame_count, self.loop_count };
 
 fn char[]? next_frame(WebPAnimDecoder *self, sz canvas, int *ms) @local
 {

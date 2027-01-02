@@ -35,11 +35,11 @@ fn void truncated_17b_header_returns_eof() @test
 fn void valid_24bpp_1x1_decodes() @test
 {
     char[] data = $embed("data/valid_24bpp_1x1.tga");
-    Image img = tga::decode(mem, data)!!;
+    GfxImage img = tga::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.type, image::Type.TGA);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.type, image::GfxType.TGA);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
     test::eq(img.data.len, 3);
@@ -51,12 +51,12 @@ fn void valid_24bpp_1x1_decodes() @test
 fn void image_id_offset_15_skipped() @test
 {
     char[] data = $embed("data/valid_offset_15_1x1.tga");
-    Image img = tga::decode(mem, data)!!;
+    GfxImage img = tga::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 1);
     test::eq(img.height, 1);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data[0], (char) 0x11);
     test::eq(img.data[1], (char) 0x22);
     test::eq(img.data[2], (char) 0x33);
@@ -65,12 +65,12 @@ fn void image_id_offset_15_skipped() @test
 fn void image_id_offset_255_max_skipped() @test
 {
     char[] data = $embed("data/valid_offset_255_1x1.tga");
-    Image img = tga::decode(mem, data)!!;
+    GfxImage img = tga::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 1);
     test::eq(img.height, 1);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data[0], (char) 0x11);
     test::eq(img.data[1], (char) 0x22);
     test::eq(img.data[2], (char) 0x33);
@@ -85,10 +85,10 @@ fn void truncated_image_id_returns_invalid_position() @test
 fn void trailing_tga2_footer_ignored() @test
 {
     char[] data = $embed("data/valid_trailing_footer_1x1.tga");
-    Image img = tga::decode(mem, data)!!;
+    GfxImage img = tga::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.type, image::Type.TGA);
+    test::eq(img.type, image::GfxType.TGA);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
     test::eq(img.data[0], (char) 0x11);
@@ -101,10 +101,10 @@ fn void info_bitstruct_flags_zero_initialized() @test
     char[] data = $embed("data/valid_24bpp_1x1.tga");
     test::eq(poison_stack(), (char) 0xFF);
 
-    Image img = tga::decode(mem, data)!!;
+    GfxImage img = tga::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.depth, image::Depth.U8);
+    test::eq(img.depth, image::GfxDepth.U8);
     test::eq(img.is_hdr, false);
     test::eq(img.is_iphone_png, false);
     test::@check(img.anim == null);
@@ -140,11 +140,11 @@ fn void test_paletted_probe_and_cursor_preservation() @test
 
 fn void read_valid_file_from_disk() @test
 {
-    Image img = tga::read(mem, "test/tga/data/valid_24bpp_1x1.tga")!!;
+    GfxImage img = tga::read(mem, "test/tga/data/valid_24bpp_1x1.tga")!!;
     defer img.destroy();
 
-    test::eq(img.type, image::Type.TGA);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.type, image::GfxType.TGA);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
     test::eq(img.data[0], (char) 0x11);

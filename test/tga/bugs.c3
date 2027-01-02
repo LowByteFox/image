@@ -6,7 +6,7 @@ import std::gfx::image::tga @public;
 
 fn void assert_decode_rejected(char[] data, String label) @local
 {
-    Image? res = tga::decode(mem, data);
+    GfxImage? res = tga::decode(mem, data);
     if (try img = res)
     {
         img.destroy();
@@ -43,7 +43,7 @@ fn void write_tga_header(char[] buf, char cmap_type, char img_type, ushort pal_l
 fn void bug1_rle_run_then_run_24bpp() @test
 {
     char[] data = $embed("data/bug1_rle_run_then_run_24bpp_4x1.tga");
-    Image img = tga::decode(mem, data)!!;
+    GfxImage img = tga::decode(mem, data)!!;
     defer img.destroy();
 
     // Pixels 0..1 = Red, Pixels 2..3 = Blue
@@ -56,7 +56,7 @@ fn void bug1_rle_run_then_run_24bpp() @test
 fn void bug1_rle_raw_then_run_24bpp() @test
 {
     char[] data = $embed("data/bug1_rle_raw_then_run_24bpp_4x1.tga");
-    Image img = tga::decode(mem, data)!!;
+    GfxImage img = tga::decode(mem, data)!!;
     defer img.destroy();
 
     // Pixels: Red, Green, Blue, Blue
@@ -69,7 +69,7 @@ fn void bug1_rle_raw_then_run_24bpp() @test
 fn void bug1_rle_run_then_raw_24bpp() @test
 {
     char[] data = $embed("data/bug1_rle_run_then_raw_24bpp_4x1.tga");
-    Image img = tga::decode(mem, data)!!;
+    GfxImage img = tga::decode(mem, data)!!;
     defer img.destroy();
 
     // Pixels: Red, Red, Green, Blue
@@ -82,7 +82,7 @@ fn void bug1_rle_run_then_raw_24bpp() @test
 fn void bug1_rle_gray8_multi_packet() @test
 {
     char[] data = $embed("data/bug1_rle_gray8_multi_4x1.tga");
-    Image img = tga::decode(mem, data)!!;
+    GfxImage img = tga::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.data[0], (char) 0x10);
@@ -94,7 +94,7 @@ fn void bug1_rle_gray8_multi_packet() @test
 fn void bug1_rle_pal8_multi_packet() @test
 {
     char[] data = $embed("data/bug1_rle_pal8_multi_4x1.tga");
-    Image img = tga::decode(mem, data)!!;
+    GfxImage img = tga::decode(mem, data)!!;
     defer img.destroy();
 
     // Pixels: Red, Red, Blue, Blue
@@ -112,7 +112,7 @@ fn void bug1_rle_pal8_multi_packet() @test
 fn void bug2_bottom_origin_desc00_flipped_to_top_down() @test
 {
     char[] data = $embed("data/bug2_bottom_origin_2x2_24bpp.tga");
-    Image img = tga::decode(mem, data)!!;
+    GfxImage img = tga::decode(mem, data)!!;
     defer img.destroy();
 
     // Row 0 (flipped from file row 1): Blue, White
@@ -126,7 +126,7 @@ fn void bug2_bottom_origin_desc00_flipped_to_top_down() @test
 fn void bug2_top_origin_desc20_not_flipped() @test
 {
     char[] data = $embed("data/bug2_top_origin_2x2_24bpp.tga");
-    Image img = tga::decode(mem, data)!!;
+    GfxImage img = tga::decode(mem, data)!!;
     defer img.destroy();
 
     // Row 0 (unflipped): Red, Green
@@ -140,7 +140,7 @@ fn void bug2_top_origin_desc20_not_flipped() @test
 fn void bug2_bottom_origin_odd_height_1x3() @test
 {
     char[] data = $embed("data/bug2_bottom_origin_odd_1x3_24bpp.tga");
-    Image img = tga::decode(mem, data)!!;
+    GfxImage img = tga::decode(mem, data)!!;
     defer img.destroy();
 
     // Row 0 = Blue, Row 1 = Green, Row 2 = Red
@@ -152,7 +152,7 @@ fn void bug2_bottom_origin_odd_height_1x3() @test
 fn void bug2_bottom_right_desc10_both_flips() @test
 {
     char[] data = $embed("data/bug2_bottom_right_2x2_24bpp.tga");
-    Image img = tga::decode(mem, data)!!;
+    GfxImage img = tga::decode(mem, data)!!;
     defer img.destroy();
 
     // Row 0: White, Blue; Row 1: Green, Red
@@ -165,7 +165,7 @@ fn void bug2_bottom_right_desc10_both_flips() @test
 fn void bug2_top_right_desc30_hflip_only() @test
 {
     char[] data = $embed("data/bug2_top_right_2x2_24bpp.tga");
-    Image img = tga::decode(mem, data)!!;
+    GfxImage img = tga::decode(mem, data)!!;
     defer img.destroy();
 
     // Row 0: Green, Red; Row 1: White, Blue
@@ -178,7 +178,7 @@ fn void bug2_top_right_desc30_hflip_only() @test
 fn void bug2_bottom_origin_wide_row_700x2_exceeds_2048_temp() @test
 {
     char[] data = $embed("data/bug2_vflip_wide_row_700x2_24bpp.tga");
-    Image img = tga::decode(mem, data)!!;
+    GfxImage img = tga::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 700);
@@ -379,10 +379,10 @@ fn void bug8_pal16_over_64k_palette_and_index() @test
     buf[18 + pal_bytes + 0] = 0x00;
     buf[18 + pal_bytes + 1] = 0x40;
 
-    Image img = tga::decode(mem, buf)!!;
+    GfxImage img = tga::decode(mem, buf)!!;
     defer img.destroy();
 
-    test::eq(img.channel, image::Channel.RGBA);
+    test::eq(img.channel, image::GfxChannel.RGBA);
     test::eq(img.data[0], (char) 0x11);
     test::eq(img.data[1], (char) 0x22);
     test::eq(img.data[2], (char) 0x33);

@@ -10,10 +10,10 @@ excuse {
     UNSUPPORTED_RLE,
 }
 
-fn Image? decode(Allocator alloc, char[] data) @inline @private
+fn GfxImage? decode(Allocator alloc, char[] data) @inline @private @feat(TESTING)
     => load(alloc, &&io::wrap_bytes(data));
 
-fn Image? read(Allocator alloc, String filename) @inline @private
+fn GfxImage? read(Allocator alloc, String filename) @inline @private @feat(TESTING)
 {
     File file = file::open(filename, "rb")!;
     defer (void) file.close();
@@ -21,9 +21,9 @@ fn Image? read(Allocator alloc, String filename) @inline @private
     return load(alloc, &file);
 }
 
-fn Image? load(Allocator alloc, InStream stream) @private
+fn GfxImage? load(Allocator alloc, InStream stream) @private
 {
-    Image image = {
+    GfxImage image = {
         .alloc = alloc
     };
     Data info @noinit;
@@ -231,7 +231,7 @@ fn Image? load(Allocator alloc, InStream stream) @private
         }
     }
 
-    image.data = (Frame) out;
+    image.data = (GfxFrame) out;
 
     if (flip_vertically) image::vertical_flip(&image);
 
@@ -274,7 +274,7 @@ struct Data @local {
     int extra_read;
 }
 
-fn void? parse_header(InStream stream, Data *info, Image *img) @local
+fn void? parse_header(InStream stream, Data *info, GfxImage *img) @local
 {
     int hsz;
 

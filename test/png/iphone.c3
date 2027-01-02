@@ -5,7 +5,7 @@ import std::gfx::image::png @public;
 
 fn void assert_rejected_after_header(char[] data, String label) @local
 {
-    Image? res = png::decode(mem, data);
+    GfxImage? res = png::decode(mem, data);
     if (try img = res)
     {
         img.destroy();
@@ -21,21 +21,21 @@ fn void assert_rejected_after_header(char[] data, String label) @local
 
 // =========================================================================
 // Apple CgBI PNGs: raw deflate (no zlib header/Adler-32), BGR->RGB swap,
-// alpha unpremultiplication for RGBA, and Image.info.is_iphone_png = true.
+// alpha unpremultiplication for RGBA, and GfxImage.info.is_iphone_png = true.
 // =========================================================================
 
 fn void cgbi_rgb8_swaps_bgr_to_rgb_and_sets_flag() @test
 {
     char[] data = $embed("data/cgbi_rgb8_2x1.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.type, image::Type.PNG);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.type, image::GfxType.PNG);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.width, 2);
     test::eq(img.height, 1);
     test::eq(img.is_iphone_png, true);
-    test::eq(img.depth, image::Depth.U8);
+    test::eq(img.depth, image::GfxDepth.U8);
     test::eq(img.data.len, 6);
 
     // Pixel 0: stored BGR (0x30, 0x20, 0x10) -> RGB (0x10, 0x20, 0x30)
@@ -51,10 +51,10 @@ fn void cgbi_rgb8_swaps_bgr_to_rgb_and_sets_flag() @test
 fn void cgbi_rgba8_swaps_bgra_unpremultiplies_and_handles_zero_alpha() @test
 {
     char[] data = $embed("data/cgbi_rgba8_4x1_unpremultiply.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.channel, image::Channel.RGBA);
+    test::eq(img.channel, image::GfxChannel.RGBA);
     test::eq(img.width, 4);
     test::eq(img.height, 1);
     test::eq(img.is_iphone_png, true);
@@ -75,10 +75,10 @@ fn void cgbi_rgba8_swaps_bgra_unpremultiplies_and_handles_zero_alpha() @test
 fn void cgbi_rgba8_filtered_scanlines_de_iphoned_after_unfiltering() @test
 {
     char[] data = $embed("data/cgbi_rgba8_2x2_filtered.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.channel, image::Channel.RGBA);
+    test::eq(img.channel, image::GfxChannel.RGBA);
     test::eq(img.width, 2);
     test::eq(img.height, 2);
     test::eq(img.is_iphone_png, true);

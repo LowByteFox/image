@@ -5,7 +5,7 @@ import std::gfx::image::png @public;
 
 fn void assert_rejected_after_header(char[] data, String label) @local
 {
-    Image? res = png::decode(mem, data);
+    GfxImage? res = png::decode(mem, data);
     if (try img = res)
     {
         img.destroy();

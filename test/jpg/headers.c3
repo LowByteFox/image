@@ -16,7 +16,7 @@ fn char poison_stack() @noinline @local
 
 fn void assert_decode_rejected(char[] data, String label) @local
 {
-    Image? res = jpg::decode(mem, data);
+    GfxImage? res = jpg::decode(mem, data);
     if (try img = res)
     {
         img.destroy();
@@ -258,12 +258,12 @@ fn void bad_dnl_height_returns_bad_dnl_height() @test
 fn void valid_dnl_marker_accepted() @test
 {
     char[] data = $embed("data/valid_dnl.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.type, image::Type.JPEG);
-    test::eq(img.channel, image::Channel.GRAY);
-    test::eq(img.depth, image::Depth.U8);
+    test::eq(img.type, image::GfxType.JPEG);
+    test::eq(img.channel, image::GfxChannel.GRAY);
+    test::eq(img.depth, image::GfxDepth.U8);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
     test::eq(img.data.len, 1);
@@ -273,12 +273,12 @@ fn void valid_dnl_marker_accepted() @test
 fn void valid_com_marker_skipped() @test
 {
     char[] data = $embed("data/valid_8x8_gray_with_com.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 8);
     test::eq(img.height, 8);
-    test::eq(img.channel, image::Channel.GRAY);
+    test::eq(img.channel, image::GfxChannel.GRAY);
     test::eq(img.data[0], (char) 170);
 }
 
@@ -287,12 +287,12 @@ fn void info_metadata_and_flags_initialized() @test
     char[] data = $embed("data/valid_1x1_gray.jpg");
     test::eq(poison_stack(), (char) 0xFF);
 
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.type, image::Type.JPEG);
-    test::eq(img.channel, image::Channel.GRAY);
-    test::eq(img.depth, image::Depth.U8);
+    test::eq(img.type, image::GfxType.JPEG);
+    test::eq(img.channel, image::GfxChannel.GRAY);
+    test::eq(img.depth, image::GfxDepth.U8);
     test::eq(img.is_hdr, false);
     test::eq(img.is_iphone_png, false);
     test::@check(img.anim == null);
@@ -300,12 +300,12 @@ fn void info_metadata_and_flags_initialized() @test
 
 fn void read_valid_file_from_disk() @test
 {
-    Image img = jpg::read(mem, "test/jpg/data/valid_1x1_gray.jpg")!!;
+    GfxImage img = jpg::read(mem, "test/jpg/data/valid_1x1_gray.jpg")!!;
     defer img.destroy();
 
-    test::eq(img.type, image::Type.JPEG);
-    test::eq(img.channel, image::Channel.GRAY);
-    test::eq(img.depth, image::Depth.U8);
+    test::eq(img.type, image::GfxType.JPEG);
+    test::eq(img.channel, image::GfxChannel.GRAY);
+    test::eq(img.depth, image::GfxDepth.U8);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
     test::eq(img.data.len, 1);
@@ -320,11 +320,11 @@ fn void read_missing_file_returns_not_found() @test
 fn void load_from_memory_dispatch() @test
 {
     char[] data = $embed("data/valid_1x1_gray.jpg");
-    Image img = image::load_from_memory(mem, data)!!;
+    GfxImage img = image::load_from_memory(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.type, image::Type.JPEG);
-    test::eq(img.channel, image::Channel.GRAY);
+    test::eq(img.type, image::GfxType.JPEG);
+    test::eq(img.channel, image::GfxChannel.GRAY);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
     test::eq(img.data[0], (char) 180);

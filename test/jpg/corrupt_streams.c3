@@ -6,7 +6,7 @@ import std::gfx::image::jpg @public;
 
 fn void assert_decode_rejected(char[] data, String label) @local
 {
-    Image? res = jpg::decode(mem, data);
+    GfxImage? res = jpg::decode(mem, data);
     if (try img = res)
     {
         img.destroy();

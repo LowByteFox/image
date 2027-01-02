@@ -7,9 +7,9 @@ module std::gfx::image::qoi;
 import std::compression::qoi;
 import std::io;
 
-fn Image? load(Allocator alloc, InStream stream) @private
+fn GfxImage? load(Allocator alloc, InStream stream) @private
 {
-    Image image = {
+    GfxImage image = {
         .alloc = alloc
     };
 
@@ -18,9 +18,9 @@ fn Image? load(Allocator alloc, InStream stream) @private
 
         QOIDesc desc;
 
-        image.data = (Frame) qoi::decode(alloc, full, &desc)!;
+        image.data = (GfxFrame) qoi::decode(alloc, full, &desc)!;
         image.type = QOI;
-        image.channel = (Channel) desc.channels;
+        image.channel = (GfxChannel) desc.channels;
         image.depth = U8;
         image.width = desc.width;
         image.height = desc.height;

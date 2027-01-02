@@ -6,12 +6,12 @@ import std::gfx::image::jpg @public;
 fn void valid_1x1_ycbcr444() @test
 {
     char[] data = $embed("data/valid_1x1_ycbcr444.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
-    test::eq(img.type, image::Type.JPEG);
-    test::eq(img.channel, image::Channel.RGB);
-    test::eq(img.depth, image::Depth.U8);
+    test::eq(img.type, image::GfxType.JPEG);
+    test::eq(img.channel, image::GfxChannel.RGB);
+    test::eq(img.depth, image::GfxDepth.U8);
     test::eq(img.width, 1);
     test::eq(img.height, 1);
     test::eq(img.data.len, 3);
@@ -25,12 +25,12 @@ fn void valid_1x1_ycbcr444() @test
 fn void valid_16x16_ycbcr444_four_quadrants() @test
 {
     char[] data = $embed("data/valid_16x16_ycbcr444_quads.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 16);
     test::eq(img.height, 16);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data.len, 16 * 16 * 3);
 
     // Top-left (0,0): YCbCr(180, 128, 200) -> (255, 129, 180)
@@ -61,12 +61,12 @@ fn void valid_16x16_ycbcr444_four_quadrants() @test
 fn void valid_16x16_ycbcr420_bright_chroma() @test
 {
     char[] data = $embed("data/valid_16x16_ycbcr420_bright_chroma.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 16);
     test::eq(img.height, 16);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data.len, 16 * 16 * 3);
 
     // TL Y=50, Cb=200, Cr=200 -> (151, 0, 178)
@@ -97,12 +97,12 @@ fn void valid_16x16_ycbcr420_bright_chroma() @test
 fn void valid_16x8_ycbcr422_horizontal_resampling() @test
 {
     char[] data = $embed("data/valid_16x8_ycbcr422.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 16);
     test::eq(img.height, 8);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data.len, 16 * 8 * 3);
 
     // Left (Y=60, Cb=180, Cr=90) -> (7, 69, 152)
@@ -120,12 +120,12 @@ fn void valid_16x8_ycbcr422_horizontal_resampling() @test
 fn void valid_8x16_ycbcr440_vertical_resampling() @test
 {
     char[] data = $embed("data/valid_8x16_ycbcr440.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 8);
     test::eq(img.height, 16);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data.len, 8 * 16 * 3);
 
     // Top (Y=60, Cb=90, Cr=180) -> (133, 36, 0)
@@ -143,12 +143,12 @@ fn void valid_8x16_ycbcr440_vertical_resampling() @test
 fn void valid_8x8_rgb_component_ids() @test
 {
     char[] data = $embed("data/valid_8x8_rgb_comp_ids.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 8);
     test::eq(img.height, 8);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data.len, 8 * 8 * 3);
 
     test::eq(img.data[0], (char) 40);
@@ -159,12 +159,12 @@ fn void valid_8x8_rgb_component_ids() @test
 fn void valid_8x8_adobe_app14_rgb() @test
 {
     char[] data = $embed("data/valid_8x8_app14_rgb.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 8);
     test::eq(img.height, 8);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data.len, 8 * 8 * 3);
 
     test::eq(img.data[0], (char) 30);
@@ -175,13 +175,13 @@ fn void valid_8x8_adobe_app14_rgb() @test
 fn void valid_8x8_adobe_app14_cmyk_outputs_rgb() @test
 {
     char[] data = $embed("data/valid_8x8_app14_cmyk.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 8);
     test::eq(img.height, 8);
-    test::eq(img.channel, image::Channel.RGB);
-    test::eq(img.depth, image::Depth.U8);
+    test::eq(img.channel, image::GfxChannel.RGB);
+    test::eq(img.depth, image::GfxDepth.U8);
     test::eq(img.data.len, 8 * 8 * 3);
 
     // CMYK(200, 100, 50, 128) -> blinn_8x8 -> (100, 50, 25)
@@ -193,13 +193,13 @@ fn void valid_8x8_adobe_app14_cmyk_outputs_rgb() @test
 fn void valid_8x8_adobe_app14_ycck_outputs_rgb() @test
 {
     char[] data = $embed("data/valid_8x8_app14_ycck.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 8);
     test::eq(img.height, 8);
-    test::eq(img.channel, image::Channel.RGB);
-    test::eq(img.depth, image::Depth.U8);
+    test::eq(img.channel, image::GfxChannel.RGB);
+    test::eq(img.depth, image::GfxDepth.U8);
     test::eq(img.data.len, 8 * 8 * 3);
 
     // YCCK(100, 128, 128, 200) -> blinn_8x8(255 - 100, 200) = 122
@@ -211,12 +211,12 @@ fn void valid_8x8_adobe_app14_ycck_outputs_rgb() @test
 fn void valid_8x8_gray_16bit_dqt() @test
 {
     char[] data = $embed("data/valid_8x8_gray_dqt16.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 8);
     test::eq(img.height, 8);
-    test::eq(img.channel, image::Channel.GRAY);
+    test::eq(img.channel, image::GfxChannel.GRAY);
     test::eq(img.data[0], (char) 192);
     test::eq(img.data[63], (char) 192);
 }
@@ -224,12 +224,12 @@ fn void valid_8x8_gray_16bit_dqt() @test
 fn void valid_24x8_gray_restart_interval_dri1() @test
 {
     char[] data = $embed("data/valid_24x8_gray_dri1.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 24);
     test::eq(img.height, 8);
-    test::eq(img.channel, image::Channel.GRAY);
+    test::eq(img.channel, image::GfxChannel.GRAY);
     test::eq(img.data.len, 24 * 8);
 
     test::eq(img.data[0], (char) 40);
@@ -241,12 +241,12 @@ fn void valid_24x8_gray_restart_interval_dri1() @test
 fn void valid_8x8_noninterleaved_three_scans_rgb() @test
 {
     char[] data = $embed("data/valid_8x8_noninterleaved_rgb.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 8);
     test::eq(img.height, 8);
-    test::eq(img.channel, image::Channel.RGB);
+    test::eq(img.channel, image::GfxChannel.RGB);
     test::eq(img.data.len, 8 * 8 * 3);
 
     test::eq(img.data[0], (char) 55);
@@ -257,12 +257,12 @@ fn void valid_8x8_noninterleaved_three_scans_rgb() @test
 fn void valid_8x8_gray_slow_path_ac_coefficient() @test
 {
     char[] data = $embed("data/valid_8x8_gray_slow_ac.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 8);
     test::eq(img.height, 8);
-    test::eq(img.channel, image::Channel.GRAY);
+    test::eq(img.channel, image::GfxChannel.GRAY);
 
     char[8] expected_row = { 180, 172, 157, 138, 118, 99, 84, 76 };
     for (int y = 0; y < 8; y++)
@@ -277,12 +277,12 @@ fn void valid_8x8_gray_slow_path_ac_coefficient() @test
 fn void valid_8x8_gray_trailing_stuffed_junk_before_eoi() @test
 {
     char[] data = $embed("data/valid_8x8_gray_trailing_stuffed_junk.jpg");
-    Image img = jpg::decode(mem, data)!!;
+    GfxImage img = jpg::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 8);
     test::eq(img.height, 8);
-    test::eq(img.channel, image::Channel.GRAY);
+    test::eq(img.channel, image::GfxChannel.GRAY);
     test::eq(img.data[0], (char) 150);
     test::eq(img.data[63], (char) 150);
 }

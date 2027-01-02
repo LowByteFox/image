@@ -48,12 +48,12 @@ fn void indexed_over_1gib_cap_rejected() @test
 fn void odd_7x3_gray8_decodes_accurately() @test
 {
     char[] data = $embed("data/dim_odd_7x3_gray8.png");
-    Image img = png::decode(mem, data)!!;
+    GfxImage img = png::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 7);
     test::eq(img.height, 3);
-    test::eq(img.channel, image::Channel.GRAY);
+    test::eq(img.channel, image::GfxChannel.GRAY);
     test::eq(img.data.len, 21);
 
     for (int y = 0; y < 3; y++)

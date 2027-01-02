@@ -15,9 +15,9 @@ constset BlendOp : char {
     OVER = 1
 }
 
-struct PngAnimation (Animation) @private {
+struct PngAnimation (GfxAnimation) @private {
     Allocator alloc;
-    Info info;
+    GfxInfo info;
     Png png;
 
     <* ensure it outlives *>
@@ -82,7 +82,7 @@ enum FrameReadState {
     AFTER_DATA
 }
 
-fn NextFrame? PngAnimation.next(&self) @dynamic
+fn GfxAnimFrame? PngAnimation.next(&self) @dynamic
 {
     if (self.frame_idx >= self.num_frames) return image::NO_MORE_FRAMES~;
     if (!self.has_pending_fctl) return image::INVALID_FRAME~;
@@ -232,7 +232,7 @@ fn NextFrame? PngAnimation.next(&self) @dynamic
     self.frame_idx++;
 
     return {
-        .frame = (Frame) self.canvas, .show_for = show_for
+        .frame = (GfxFrame) self.canvas, .show_for = show_for
     };
 }
 
@@ -267,7 +267,7 @@ fn void PngAnimation.destroy(&self) @dynamic
     alloc::free(self.alloc, self);
 }
 
-fn AnimationDetails PngAnimation.details(&self) @dynamic
+fn GfxAnimInfo PngAnimation.details(&self) @dynamic
     => { (int) self.num_frames, (int) self.num_plays };
 
 fn void blend_over(Type *dst, Type *src, uint w, int pixel_sz) <Type> @local

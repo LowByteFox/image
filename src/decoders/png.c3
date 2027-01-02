@@ -24,20 +24,20 @@ excuse {
     INVALID_FRAME_SEQUENCE
 }
 
-fn Image? decode(Allocator alloc, char[] data) @inline @private
+fn GfxImage? decode(Allocator alloc, char[] data) @inline @private @feat(TESTING)
 {
     ByteReader *reader = alloc::new_try(alloc, ByteReader)!;
     defer catch alloc::free(alloc, reader);
 
     *reader = io::wrap_bytes(data);
-    Image res = load(alloc, reader, true)!;
+    GfxImage res = load(alloc, reader, true)!;
 
     if (!res.anim) alloc::free(alloc, reader);
 
     return res;
 }
 
-fn Image? read(Allocator alloc, String filename) @inline @private
+fn GfxImage? read(Allocator alloc, String filename) @inline @private @feat(TESTING)
 {
     File *file = alloc::new_try(alloc, File)!;
     defer catch alloc::free(alloc, file);
@@ -45,7 +45,7 @@ fn Image? read(Allocator alloc, String filename) @inline @private
     *file = file::open(filename, "rb")!;
     defer catch (void) file.close();
 
-    Image res = load(alloc, file, true)!;
+    GfxImage res = load(alloc, file, true)!;
 
     if (!res.anim)
     {
@@ -56,9 +56,9 @@ fn Image? read(Allocator alloc, String filename) @inline @private
     return res;
 }
 
-fn Image? load(Allocator alloc, InStream stream, bool is_owned = false) @private
+fn GfxImage? load(Allocator alloc, InStream stream, bool is_owned = false) @private
 {
-    Image image = {
+    GfxImage image = {
         .alloc = alloc
     };
 
@@ -81,7 +81,7 @@ fn Image? load(Allocator alloc, InStream stream, bool is_owned = false) @private
     parse(anim, alloc)!;
 
     image.info = anim.info;
-    image.data = (Frame) anim.png.out;
+    image.data = (GfxFrame) anim.png.out;
     defer catch if (image.data) alloc::free(alloc, image.data);
     anim.png.out = {};
 
@@ -99,7 +99,7 @@ fn Image? load(Allocator alloc, InStream stream, bool is_owned = false) @private
 
 /* utils */
 struct Png @private {
-    Info *info;
+    GfxInfo *info;
     InStream stream;
     ZlibBuffer idata;
     char[] expanded, out;
@@ -107,7 +107,7 @@ struct Png @private {
     bool is_iphone;
 
     /* state */
-    Channel raw_channel;
+    GfxChannel raw_channel;
     char[1024] palette;
     uint pal_len;
     char pal_img_n;
@@ -214,7 +214,7 @@ fn void? parse(PngAnimation *anim, Allocator alloc) @local
             if (png.info.width <= 0 || png.info.height <= 0) return image::INVALID_DIMENSIONS~;
 
             if (!png.pal_img_n) {
-                png.raw_channel = (Channel) ((png.color & 2 ? 3 : 1) + (png.color & 4 ? 1 : 0));
+                png.raw_channel = (GfxChannel) ((png.color & 2 ? 3 : 1) + (png.color & 4 ? 1 : 0));
                 if ((1 << 30) / png.info.width / png.raw_channel.pixel_sz <
                     png.info.height) return image::DIMENSIONS_TOO_LARGE~;
             } else {
@@ -358,7 +358,7 @@ fn void? decode_frame(Png *png, Allocator alloc, int w, int h) @private
     create_png_image(png, alloc, raw_len, png.color, png.interlace, w, h)!;
 
     if (png.has_trans) {
-        png.info.channel = (Channel) (png.raw_channel.ordinal + 1);
+        png.info.channel = (GfxChannel) (png.raw_channel.ordinal + 1);
 
         if (png.depth == 16) {
             compute_transparency{ushort}(png, alloc, png.tc16, w, h)!;
@@ -375,7 +375,7 @@ fn void? decode_frame(Png *png, Allocator alloc, int w, int h) @private
     }
 
     if (png.pal_img_n) {
-        png.info.channel = (Channel) png.pal_img_n;
+        png.info.channel = (GfxChannel) png.pal_img_n;
 
         expand_png_palette(png, alloc, &png.palette, png.pal_len, w, h)!;
     }
@@ -532,7 +532,7 @@ fn void? create_png_image_raw(Png *png, Allocator alloc, char[] data, int x, int
     uint img_len, img_width_bytes;
     char[] filter_buf;
     bool all_ok = true;
-    Channel channel = png.raw_channel;
+    GfxChannel channel = png.raw_channel;
 
     int output_bytes = channel.pixel_sz * bytes;
     int filter_bytes = channel.pixel_sz * bytes;

@@ -4,7 +4,7 @@ import std::io;
 import std::gfx::image;
 import std::gfx::image::gif @public;
 
-fn void check_px(Image *img, int x, int y, char r, char g, char b, char a) @local
+fn void check_px(GfxImage *img, int x, int y, char r, char g, char b, char a) @local
 {
     sz off = ((sz) y * img.width + x) * 4;
     test::eq(img.data[off + 0], r);
@@ -15,7 +15,7 @@ fn void check_px(Image *img, int x, int y, char r, char g, char b, char a) @loca
 
 fn void assert_corrupt_gif(char[] data, String label) @local
 {
-    Image? res = gif::decode(mem, data);
+    GfxImage? res = gif::decode(mem, data);
     if (try img = res)
     {
         img.destroy();
@@ -38,12 +38,12 @@ fn void assert_corrupt_gif(char[] data, String label) @local
 fn void bug1_subrect_frame_no_oob_and_correct_layout() @test
 {
     char[] data = $embed("data/bug1_subrect_4x3.gif");
-    Image img = gif::decode(mem, data)!!;
+    GfxImage img = gif::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 4);
     test::eq(img.height, 3);
-    test::eq(img.channel, image::Channel.RGBA);
+    test::eq(img.channel, image::GfxChannel.RGBA);
     test::eq(img.data.len, 4 * 3 * 4);
 
     // Row 0: bg, Red, Green, bg
@@ -68,12 +68,12 @@ fn void bug1_subrect_frame_no_oob_and_correct_layout() @test
 fn void bug1_interlaced_4x8_no_oob_and_correct_rows() @test
 {
     char[] data = $embed("data/bug1_interlaced_4x8.gif");
-    Image img = gif::decode(mem, data)!!;
+    GfxImage img = gif::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 4);
     test::eq(img.height, 8);
-    test::eq(img.channel, image::Channel.RGBA);
+    test::eq(img.channel, image::GfxChannel.RGBA);
     test::eq(img.data.len, 4 * 8 * 4);
 
     char[3][8] pal8 = {
@@ -100,7 +100,7 @@ fn void bug1_interlaced_4x8_no_oob_and_correct_rows() @test
 fn void bug1_extra_lzw_pixels_clamped_without_oob() @test
 {
     char[] data = $embed("data/bug1_extra_lzw_pixels_2x2.gif");
-    Image img = gif::decode(mem, data)!!;
+    GfxImage img = gif::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 2);
@@ -122,12 +122,12 @@ fn void bug1_extra_lzw_pixels_clamped_without_oob() @test
 fn void bug2_full_lzw_dict_4096_entries_no_oob() @test
 {
     char[] data = $embed("data/bug2_full_lzw_dict_4096.gif");
-    Image img = gif::decode(mem, data)!!;
+    GfxImage img = gif::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 128);
     test::eq(img.height, 100);
-    test::eq(img.channel, image::Channel.RGBA);
+    test::eq(img.channel, image::GfxChannel.RGBA);
     test::eq(img.data.len, 128 * 100 * 4);
 
     ulong state = 0x12345678;
@@ -159,12 +159,12 @@ fn void bug2_full_lzw_dict_4096_entries_no_oob() @test
 fn void bug3_palette_indices_1_to_255_exact_colors() @test
 {
     char[] data = $embed("data/bug3_palette_indices_7x1.gif");
-    Image img = gif::decode(mem, data)!!;
+    GfxImage img = gif::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 7);
     test::eq(img.height, 1);
-    test::eq(img.channel, image::Channel.RGBA);
+    test::eq(img.channel, image::GfxChannel.RGBA);
     test::eq(img.data.len, 7 * 4);
 
     int[7] indices = { 0, 1, 2, 85, 86, 128, 255 };
@@ -191,7 +191,7 @@ fn void bug3_palette_indices_1_to_255_exact_colors() @test
 fn void bug4_subrect_nonzero_y_offset_placed_at_row_y() @test
 {
     char[] data = $embed("data/bug4_subrect_y_offset_4x4.gif");
-    Image img = gif::decode(mem, data)!!;
+    GfxImage img = gif::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 4);
@@ -228,7 +228,7 @@ fn void bug4_subrect_nonzero_y_offset_placed_at_row_y() @test
 fn void bug5_global_color_table_populated_not_black() @test
 {
     char[] data = $embed("data/bug5_gct_2x1.gif");
-    Image img = gif::decode(mem, data)!!;
+    GfxImage img = gif::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 2);
@@ -240,7 +240,7 @@ fn void bug5_global_color_table_populated_not_black() @test
 fn void bug5_local_color_table_populated_not_black() @test
 {
     char[] data = $embed("data/bug5_lct_2x1.gif");
-    Image img = gif::decode(mem, data)!!;
+    GfxImage img = gif::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 2);
@@ -269,13 +269,13 @@ fn void bug6_unknown_block_introducer_00_rejected() @test
 // =========================================================================
 // BUG-7: src/decoders/gif.c3:183 omits `break;` when GCE len != 4, so a
 // zero-length GCE (0x21 0xF9 0x00) falls into the sub-block skip loop and
-// consumes the next 0x2C Image Descriptor as a 44-byte sub-block.
+// consumes the next 0x2C GfxImage Descriptor as a 44-byte sub-block.
 // =========================================================================
 
 fn void bug7_gce_zero_len_does_not_eat_next_descriptor() @test
 {
     char[] data = $embed("data/bug7_gce_zero_len.gif");
-    Image img = gif::decode(mem, data)!!;
+    GfxImage img = gif::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 1);
@@ -291,7 +291,7 @@ fn void bug7_gce_zero_len_does_not_eat_next_descriptor() @test
 fn void bug9_missing_trailer_single_frame_decodes() @test
 {
     char[] data = $embed("data/bug9_missing_trailer_single_frame.gif");
-    Image img = gif::decode(mem, data)!!;
+    GfxImage img = gif::decode(mem, data)!!;
     defer img.destroy();
 
     test::eq(img.width, 2);
@@ -304,19 +304,19 @@ fn void bug9_missing_trailer_single_frame_decodes() @test
 fn void bug9_missing_trailer_animated_2frames_decodes() @test
 {
     char[] data = $embed("data/bug9_missing_trailer_animated_2frames.gif");
-    Image img = gif::decode(mem, data)!!;
+    GfxImage img = gif::decode(mem, data)!!;
     defer img.destroy();
 
     test::@check(img.anim != null);
     test::eq(img.anim.details().frame_count, 2);
 
-    NextFrame f0 = img.anim.next()!!;
+    GfxAnimFrame f0 = img.anim.next()!!;
     test::eq(f0.frame[0], (char) 0xFF);
     test::eq(f0.frame[1], (char) 0x00);
     test::eq(f0.frame[2], (char) 0x00);
     test::eq(f0.frame[3], (char) 0xFF);
 
-    NextFrame f1 = img.anim.next()!!;
+    GfxAnimFrame f1 = img.anim.next()!!;
     test::eq(f1.frame[0], (char) 0x00);
     test::eq(f1.frame[1], (char) 0xFF);
     test::eq(f1.frame[2], (char) 0x00);
@@ -325,7 +325,7 @@ fn void bug9_missing_trailer_animated_2frames_decodes() @test
     test::@error(img.anim.next(), image::NO_MORE_FRAMES);
 
     img.anim.reset()!!;
-    NextFrame replay0 = img.anim.next()!!;
+    GfxAnimFrame replay0 = img.anim.next()!!;
     test::eq(replay0.frame[0], (char) 0xFF);
 }
 
@@ -338,14 +338,14 @@ fn void bug9_missing_trailer_animated_2frames_decodes() @test
 fn void bug10_shrinking_lct_clears_stale_entries() @test
 {
     char[] data = $embed("data/bug10_shrinking_lct_stale_entries.gif");
-    Image img = gif::decode(mem, data)!!;
+    GfxImage img = gif::decode(mem, data)!!;
     defer img.destroy();
 
     test::@check(img.anim != null);
     test::eq(img.anim.details().frame_count, 2);
 
     // Frame 0: 8-entry LCT -> pixel 0 = (0x11, 0x22, 0x33), pixel 1 = idx 5 Magenta
-    NextFrame f0 = img.anim.next()!!;
+    GfxAnimFrame f0 = img.anim.next()!!;
     test::eq(f0.frame[0], (char) 0x11);
     test::eq(f0.frame[1], (char) 0x22);
     test::eq(f0.frame[2], (char) 0x33);
@@ -356,7 +356,7 @@ fn void bug10_shrinking_lct_clears_stale_entries() @test
     test::eq(f0.frame[7], (char) 0xFF);
 
     // Frame 1: 2-entry LCT -> pixel 0 = (0xAA, 0xBB, 0xCC), pixel 1 = idx 5 (out of range -> zeroed, not stale Magenta)
-    NextFrame f1 = img.anim.next()!!;
+    GfxAnimFrame f1 = img.anim.next()!!;
     test::eq(f1.frame[0], (char) 0xAA);
     test::eq(f1.frame[1], (char) 0xBB);
     test::eq(f1.frame[2], (char) 0xCC);
